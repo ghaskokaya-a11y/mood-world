@@ -141,6 +141,7 @@ transport.onMessage((msg) => {
     case 'pause': stage.setPaused(c.on); if (c.on) audio.setMaster(0); else audio.setMaster(audio.master || 0.8); break;
     case 'auto': auto = { on: c.on, minutes: c.minutes, pool: c.pool, left: c.minutes * 60 }; break;
     case 'ui': stage.state.ui[c.key] = c.value; break;
+    case 'goal': stage.goal(c); break;
     case 'lang': stage.state.lang = c.v; break;
     case 'promo': location.search = '?promo=1'; break;
     case 'ping': sendStatus(); break;

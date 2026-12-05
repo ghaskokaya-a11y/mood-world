@@ -78,6 +78,15 @@ $('#autoMin').oninput = (e) => { $('#autoMinLbl').textContent = e.target.value +
 $('#autoMin').onchange = () => autoSend({});
 $('#autoPool').onclick = () => autoSend({ pool: last?.auto?.pool === 'all' ? 'core' : 'all' });
 
+// topluluk hedefi (ücretsiz)
+let goalKind = 'like';
+$('#goalKind').onclick = () => { goalKind = goalKind === 'like' ? 'follow' : 'like'; $('#goalKind').textContent = goalKind === 'like' ? 'Tür: ❤️ Beğeni' : 'Tür: ➕ Takip'; };
+const num = (s) => Number(String(s).replace(/[^0-9]/g, '')) || 0;
+$('#goalSet').onclick = () => send({ op: 'goal', action: 'set', kind: goalKind, target: num($('#goalTarget').value) || 100 });
+$('#goalClear').onclick = () => send({ op: 'goal', action: 'clear' });
+document.querySelectorAll('[data-goal-add]').forEach((b) => (b.onclick = () => send({ op: 'goal', action: 'add', n: Number(b.dataset.goalAdd) })));
+$('#goalCurBtn').onclick = () => { send({ op: 'goal', action: 'cur', v: num($('#goalCur').value) }); $('#goalCur').value = ''; };
+
 // ekran
 const uiState = { show: true, hints: true, logo: true, gifts: true };
 document.querySelectorAll('[data-ui]').forEach((b) => (b.onclick = () => {

@@ -36,6 +36,7 @@ export function createStage(opts = {}) {
     toast: (text, meta) => pushToast(s, text, meta),
     like: (meta) => like(s, meta),
     follow: (meta) => follow(s, meta),
+    goal: (cmd) => goalCmd(s, cmd),
     setVote: (v) => { s.vote = v; },
     setPaused: (p) => { s.paused = p; },
     update: (dt) => update(s, dt),
@@ -100,12 +101,14 @@ function interact(s, kind, meta = {}) {
 /** Beğeni: sağ alttan süzülen küçük kalpler. Her beğeniye tek tek baloncuk çıkmaz (spam yok). */
 function like(s, meta = {}) {
   s.likes++;
+  goalAdd(s, 'like', 1);
   if (!s.transients.some((g) => g.kind === 'likes' && s.t - g.start < 1.5)) s.transients.push({ kind: 'likes', start: s.t, dur: 4 });
   s.overrides.smile = { v: 1, until: s.t + 1.5 };
   return true;
 }
 /** Takip: karşılama baloncuğu + pencerede parıltı + kedi selam verir. */
 function follow(s, meta = {}) {
+  goalAdd(s, 'follow', 1);
   s.transients.push({ kind: 'follow', start: s.t, dur: 4 });
   s.cat.heart = 1; s.overrides.thanks = { v: 1, until: s.t + 2.2 };
   pushToast(s, T(s.lang, 'follow', meta.user), meta);
@@ -336,6 +339,7 @@ function drawUI(ctx, s, m) {
     ctx.globalAlpha = 1;
   }
   if (s.ui.gifts) drawGiftList(ctx, s);
+  if (s.goal) drawGoal(ctx, s);
   // teşekkür / bildirim baloncukları
   s.toasts.forEach((tst, i) => {
     const age = s.t - tst.start;
@@ -419,5 +423,52 @@ function drawGiftList(ctx, s) {
     ctx.font = '700 26px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(GIFTS[k].label[lang], x + 66, y - 12);
     ctx.font = '500 21px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = '#d9d4ff'; ctx.fillText(GIFT_FX[lang][k], x + 66, y + 15);
   });
+  ctx.restore();
+}
+
+/* ---------- Topluluk hedefi (ücretsiz: beğeni / takip) ----------
+   Sayılar panelden gelir: TikTok olayları otomatik okunmaz. Yayıncı TikTok'ta gördüğü sayıyı
+   panele yazar ya da "+" ile ekler. Hedef dolunca bir kez kutlama olur; geri sayım, süre baskısı yok. */
+function goalCmd(s, c) {
+  if (c.action === 'clear') { s.goal = null; return; }
+  if (c.action === 'set') { s.goal = { kind: c.kind, target: c.target, cur: 0, done: false, start: s.t }; return; }
+  if (!s.goal) return;
+  if (c.action === 'add') goalAdd(s, s.goal.kind, c.n);
+  if (c.action === 'cur') { s.goal.cur = 0; goalAdd(s, s.goal.kind, c.v); }
+}
+function goalAdd(s, kind, n) {
+  const g = s.goal; if (!g || g.kind !== kind) return;
+  g.cur = Math.max(0, g.cur + n);
+  if (!g.done && g.cur >= g.target) {
+    g.done = true; g.doneAt = s.t;
+    s.transients.push({ kind: 'starshower', start: s.t, dur: 8, pal: paletteOf(s.moodId) });
+    s.overrides.fx_confetti = { v: 0.9, until: s.t + 8 };
+    s.overrides.fx_sparkle = { v: 0.7, until: s.t + 10 };
+    s.overrides.smile = { v: 1, until: s.t + 6 };
+    catComes(s, 10);
+    pushToast(s, s.lang === 'en' ? 'Goal reached! Thank you all 💛' : 'Hedef tamam! Hepinize teşekkürler 💛');
+  }
+}
+function drawGoal(ctx, s) {
+  const g = s.goal, lang = s.lang === 'en' ? 'en' : 'tr';
+  const x = 18, y = 498, w = 250, h = 150, pal = paletteOf(s.moodId);
+  const p = clamp(g.cur / g.target);
+  const icon = g.kind === 'follow' ? '➕' : '❤️';
+  const title = g.kind === 'follow' ? (lang === 'en' ? 'Follow goal' : 'Takip hedefi') : (lang === 'en' ? 'Like goal' : 'Beğeni hedefi');
+  ctx.save();
+  ctx.globalAlpha = 0.92;
+  ctx.fillStyle = 'rgba(12,14,40,0.55)'; roundRect(ctx, x, y, w, h, 24); ctx.fill();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.font = '700 26px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = pal[2];
+  ctx.fillText(icon + ' ' + title, x + 18, y + 32);
+  // çubuk
+  ctx.fillStyle = 'rgba(255,255,255,0.15)'; roundRect(ctx, x + 18, y + 64, w - 36, 26, 13); ctx.fill();
+  if (p > 0) {
+    const gr = ctx.createLinearGradient(x + 18, 0, x + w - 18, 0); gr.addColorStop(0, pal[0]); gr.addColorStop(1, pal[1]);
+    ctx.fillStyle = gr; roundRect(ctx, x + 18, y + 64, Math.max(26, (w - 36) * p), 26, 13); ctx.fill();
+  }
+  ctx.font = '700 28px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = '#ffffff';
+  const fmt = (n) => n.toLocaleString(lang === 'en' ? 'en-US' : 'tr-TR');
+  ctx.fillText(g.done ? (lang === 'en' ? 'Done! 💛' : 'Tamam! 💛') : `${fmt(Math.min(g.cur, g.target))} / ${fmt(g.target)}`, x + 18, y + 120);
   ctx.restore();
 }

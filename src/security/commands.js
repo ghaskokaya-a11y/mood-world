@@ -24,6 +24,9 @@ const OPS = {
   pause: (c) => ({ op: 'pause', on: !!c.on }),
   auto: (c) => ({ op: 'auto', on: !!c.on, minutes: clampNum(c.minutes, 1, 60, 6), pool: c.pool === 'all' ? 'all' : 'core' }),
   ui: (c) => ['show', 'hints', 'logo', 'gifts', 'topPad'].includes(c.key) && { op: 'ui', key: c.key, value: c.key === 'topPad' ? clampNum(c.value, 0, 400, 150) : !!c.value },
+  // Topluluk hedefi: yalnızca ücretsiz eylemler (beğeni/takip). Hediye hedefi bilerek YOK (harcama baskısı).
+  goal: (c) => ['set', 'add', 'cur', 'clear'].includes(c.action) && { op: 'goal', action: c.action, kind: c.kind === 'follow' ? 'follow' : 'like',
+    target: clampNum(c.target, 1, 1000000, 100) | 0, n: clampNum(c.n, -100000, 100000, 0) | 0, v: clampNum(c.v, 0, 1000000, 0) | 0 },
   lang: (c) => ['tr', 'en'].includes(c.v) && { op: 'lang', v: c.v },
   promo: () => ({ op: 'promo' }),
   ping: () => ({ op: 'ping' }),
