@@ -42,6 +42,19 @@ $('#moodSearch').addEventListener('keydown', (e) => {
   send({ op: 'mood', id: m.id }); e.target.value = ''; applyMoodFilter();
 });
 
+// Hızlı mod: sağ sütunda 1–5 büyük buton + klavye 1–5 (bir yazı kutusundayken çalışmaz)
+SHOW_MOODS.forEach((id, i) => {
+  const m = MOODS.find((x) => x.id === id), b = document.createElement('button');
+  b.innerHTML = `<b style="font-size:22px">${i + 1}</b>`; b.title = m.name.tr; b.dataset.id = id; b.style.padding = '6px 0';
+  b.onclick = () => send({ op: 'mood', id });
+  $('#quickMoods').append(b);
+});
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+  const n = '12345'.indexOf(e.key);
+  if (n >= 0) { send({ op: 'mood', id: SHOW_MOODS[n] }); e.preventDefault(); }
+});
+
 // hediyeler
 for (const [type, g] of Object.entries(GIFTS)) {
   const a = document.createElement('button'); a.textContent = g.label.tr;
@@ -161,7 +174,7 @@ function render() {
   const link = relay ? (transport.status === 'relay-connected' ? 'Wi-Fi rölesi bağlı' : 'röle: yeniden bağlanıyor…') : 'aynı cihaz';
   conn.textContent = alive ? `yayın ekranı bağlı · ${link}${last?.connection === 'relay-connected' || !relay ? '' : ' · ekran yeniden bağlanıyor'}` : `yayın ekranı bulunamadı · ${link}`;
   if (!last) return;
-  document.querySelectorAll('#moods button').forEach((b) => b.classList.toggle('on', b.dataset.id === last.mood));
+  document.querySelectorAll('#moods button, #quickMoods button').forEach((b) => b.classList.toggle('on', b.dataset.id === last.mood));
   $('#voteToggle').textContent = 'Otomatik oylama: ' + (last.voteEnabled ? 'açık' : 'kapalı');
   $('#voteToggle').classList.toggle('on', last.voteEnabled);
   const v = last.vote;

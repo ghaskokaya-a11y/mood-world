@@ -32,7 +32,7 @@ const stats = new SessionStats();
 const bus = new EventBus(); // verifyReal yok → 'real' olaylar reddedilir (yetkili bağlayıcı yok)
 const transport = new Transport({ role: PREVIEW ? 'preview' : 'stage', ...resolveRelay(q) });
 if (!transport.relay && !PREVIEW && !PROMO) startPairing(); // anahtarsız açıldıysa panelden eşleştir
-let auto = { on: !PREVIEW && q.get('auto') !== '0', minutes: 6, pool: 'core', left: 6 * 60 };
+let auto = { on: !PREVIEW && q.get('auto') !== '0', minutes: 3, pool: 'core', left: 3 * 60 }; // yayındaki 5 mod her 3 dk'da sırayla değişir
 const cooldowns = {};
 const errors = [];
 

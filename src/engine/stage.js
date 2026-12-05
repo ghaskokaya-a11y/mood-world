@@ -495,7 +495,7 @@ function drawMoodSlide(ctx, s, cy) {
   ctx.globalAlpha = 0.95;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = '700 28px "Trebuchet MS", "Segoe UI", sans-serif';
-  const title = lang === 'en' ? 'Pick the mood · comment a number' : 'Modu sen seç · yoruma numara yaz';
+  const title = lang === 'en' ? 'Moods · a new one every 3 minutes' : 'Modlar · her 3 dakikada bir değişir';
   const tw = ctx.measureText(title).width + 44;
   ctx.fillStyle = 'rgba(12,14,40,0.62)'; roundRect(ctx, W / 2 - tw / 2 + dx, cy - 30, tw, 48, 24); ctx.fill();
   ctx.fillStyle = pal[2]; ctx.fillText(title, W / 2 + dx, cy - 6);

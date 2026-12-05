@@ -1,5 +1,5 @@
 // Çevrimdışı çalışma: önce ağ (güncellemeler hemen gelsin), bağlantı yoksa önbellek.
-const VERSION = 'moodworld-v19';
+const VERSION = 'moodworld-v20';
 const SHELL = [
   './', './index.html', './admin.html', './manifest.webmanifest', './assets/icons/icon.svg', './assets/icons/apple-touch-icon.png',
   './src/app.js', './src/admin/admin.js', './src/admin/transport.js', './src/engine/util.js', './src/engine/stage.js',
