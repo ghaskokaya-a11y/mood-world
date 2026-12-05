@@ -3,11 +3,11 @@
 <style>body{margin:0;background:#0b0d26;color:#f3dfa0;font:600 22px "Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:18px;text-align:center}#q{background:#fff;padding:18px;border-radius:12px}p{color:#fff;font-weight:400;font-size:18px;max-width:520px;margin:0}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script></head>
 <body><div>🌙 MOOD WORLD</div><div id="q"></div>
-<p>iPhone'da <b>Kamera</b> uygulamasını aç, bu kareye tut, çıkan sarı bağlantıya dokun. Safari'de açılır, yazmana gerek yok.</p>
+<p>1) iPhone <b>Kamera</b> ile bu kareyi okut, sarı bağlantıya dokun.<br>2) Safari'de alttaki <b>Paylaş</b> (□↑) › <b>Ana Ekrana Ekle</b> › <b>Ekle</b>.<br>3) Ana ekrandaki <b>MOOD WORLD</b> simgesinden aç: tam ekran, adres çubuğu yok.</p>
 <script>
 // Anahtar yalnızca bu sayfada (bilgisayarın içinde) QR'a çevrilir; hiçbir sunucuya gönderilmez.
 const k = new URLSearchParams(location.search).get('k') || '';
-const url = 'http://192.168.1.13:8787/?relay=self&key=' + encodeURIComponent(k);
+const url = 'http://192.168.1.13:8787/?ana=1&relay=self&key=' + encodeURIComponent(k);
 history.replaceState(null, '', location.pathname);
 const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
 document.getElementById('q').innerHTML = qr.createImgTag(8, 0);

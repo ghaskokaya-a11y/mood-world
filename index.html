@@ -11,6 +11,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MOOD WORLD">
 <link rel="manifest" href="manifest.webmanifest">
+<script>
+  // ?ana=1: iPhone "Ana Ekrana Ekle" için. Manifest kaldırılır ki iOS bu adresi (anahtarla) kaydetsin;
+  // ana ekrandan açılınca Safari çubukları hiç görünmez (tam ekran web uygulaması).
+  if (/[?&]ana=1/.test(location.search)) document.querySelector('link[rel="manifest"]').remove();
+</script>
 <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <style>

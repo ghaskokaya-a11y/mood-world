@@ -14,7 +14,9 @@ export function resolveRelay(q = new URLSearchParams(location.search)) {
   let relay = q.get('relay'), key = q.get('key') || '';
   if (q.get('relay') === 'self') relay = location.origin;
   try {
-    if (relay && key) {
+    if (relay && key && q.get('ana') === '1') {
+      localStorage.setItem(STORE, JSON.stringify({ relay, key })); // ana ekran kurulumu: adres korunur (çubuk görünmez)
+    } else if (relay && key) {
       localStorage.setItem(STORE, JSON.stringify({ relay, key }));
       const u = new URL(location.href); u.searchParams.delete('relay'); u.searchParams.delete('key');
       history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
