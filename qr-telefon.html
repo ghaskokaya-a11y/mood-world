@@ -7,7 +7,7 @@
 <script>
 // Anahtar yalnızca bu sayfada (bilgisayarın içinde) QR'a çevrilir; hiçbir sunucuya gönderilmez.
 const k = new URLSearchParams(location.search).get('k') || '';
-const url = 'http://192.168.1.13:8787/?ana=1&relay=self&key=' + encodeURIComponent(k);
+const url = 'http://192.168.1.13:8787/?ana=1&mood=ilkkar&relay=self&key=' + encodeURIComponent(k);
 history.replaceState(null, '', location.pathname);
 const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
 document.getElementById('q').innerHTML = qr.createImgTag(8, 0);

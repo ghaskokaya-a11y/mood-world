@@ -25,6 +25,9 @@ const canvas = document.getElementById('stage');
 const ctx = canvas.getContext('2d', { alpha: false });
 const stage = createStage({ mood: MOOD_BY_ID[q.get('mood')] ? q.get('mood') : 'dusunce', lang });
 const audio = new AudioEngine();
+// Kanal seviyeleri (yönetimden ayarlanan) bu cihazda saklanır; sayfa yenilense de korunur.
+const MIX = 'moodworld.mix.v1';
+if (!PREVIEW) try { for (const [ch, v] of Object.entries(JSON.parse(localStorage.getItem(MIX) || '{}'))) audio.setVolume(ch, v); } catch { /* depolama yok */ }
 const stats = new SessionStats();
 const bus = new EventBus(); // verifyReal yok → 'real' olaylar reddedilir (yetkili bağlayıcı yok)
 const transport = new Transport({ role: PREVIEW ? 'preview' : 'stage', ...resolveRelay(q) });
@@ -129,7 +132,7 @@ transport.onMessage((msg) => {
       else if (c.action === 'interval') { voting.interval = c.interval; voting.untilNext = Math.min(voting.untilNext, c.interval); }
       break;
     case 'audio': audio.setEnabled(c.ch, c.on); break;
-    case 'chvol': audio.setVolume(c.ch, c.v); break;
+    case 'chvol': audio.setVolume(c.ch, c.v); if (!PREVIEW) try { localStorage.setItem(MIX, JSON.stringify({ ...JSON.parse(localStorage.getItem(MIX) || '{}'), [c.ch]: c.v })); } catch { /* depolama yok */ } break;
     case 'like': for (let i = 0; i < c.count; i++) bus.emit(makeEvent('LIKE_RECEIVED', {}, c.source)); break;
     case 'follow': bus.emit(makeEvent('FOLLOW_RECEIVED', { user: c.user }, c.source)); break;
     case 'volume': audio.setMaster(c.v); break;
