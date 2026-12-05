@@ -3,9 +3,9 @@
 import { W, H, TAU, clamp, lerp, smooth, approach, rgb, roundRect, hash } from './util.js';
 import * as Room from '../scenes/room.js';
 import { POSES } from '../characters/hero.js';
-import { createCat, updateCat, drawCat } from '../characters/cat.js';
+import { createCat, updateCat, drawCat, drawKitten } from '../characters/cat.js';
 import * as FX from '../animations/effects.js';
-import { MOODS, MOOD_BY_ID, FX_KEYS, SHOW_MOODS, showNum } from '../moods/moods.js';
+import { MOODS, MOOD_BY_ID, FX_KEYS, SHOW_MOODS, showNum, MOOD_LINES } from '../moods/moods.js';
 import { GIFTS } from '../events/gifts.js';
 import { paletteOf, thanksText, moodReaction } from '../events/giftMood.js';
 import { T } from '../localization/strings.js';
@@ -228,6 +228,7 @@ function render(s, ctx) {
   if (s.pose !== 'lie') drawPose(s.pose, fadeIn, p);
   Room.softShadow(ctx, s.cat.x + 5, s.cat.y + 4, s.cat.pose === 'sleep' ? 95 : 70, 16, 0.35);
   drawCat(ctx, s.cat, s.t);
+  drawKitten(ctx, s.t); // yavru kedi oyuncak balıkla oynar
   if (s.cat.heart > 0.02) FX.heart(ctx, s.cat.x, s.cat.y - 230 - (1 - s.cat.heart) * 80, 18);
 
   // 4) ortam efektleri
@@ -310,8 +311,11 @@ function drawUI(ctx, s, m) {
   ctx.fillStyle = 'rgba(12,14,40,0.62)'; roundRect(ctx, W / 2 - tw / 2, top + 36, tw, 74, 37); ctx.fill();
   ctx.fillStyle = '#ffffff'; ctx.fillText(name, W / 2, top + 74);
   // söz / altyazı
-  const quote = s.ui.subtitle ?? m.quote[s.lang];
-  const qa = s.ui.subtitle ? 1 : smooth(clamp((lt - 1.2) / 1.5));
+  // Söz: yayındaki modlarda 30 sn'de bir sıradaki cümleye yumuşak geçiş
+  const pool = MOOD_LINES[m.id]?.[s.lang === 'en' ? 'en' : 'tr'];
+  const QS = 30, qi = pool ? Math.floor(Math.max(0, lt - 1.2) / QS) : 0, qt = Math.max(0, lt - 1.2) - qi * QS;
+  const quote = s.ui.subtitle ?? (pool ? pool[qi % pool.length] : m.quote[s.lang]);
+  const qa = s.ui.subtitle ? 1 : smooth(clamp(qt / 1.5)) * (pool ? smooth(clamp((QS - qt) / 1.2)) : 1);
   if (quote && qa > 0.01) {
     ctx.globalAlpha = qa;
     ctx.font = 'italic 600 40px "Trebuchet MS", "Segoe UI", sans-serif';

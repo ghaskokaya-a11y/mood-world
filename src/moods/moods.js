@@ -240,5 +240,28 @@ export const MOOD_BY_ID = Object.fromEntries(MOODS.map((m) => [m.id, m]));
 export const CORE_MOODS = MOODS.filter((m) => m.complete).map((m) => m.id);
 // Yayında gösterilen kısa liste (sırası = ekrandaki 1–5 numarası). Diğer 25 mod kodda durur, panelden açılabilir.
 export const SHOW_MOODS = ['dusunce', 'huzur', 'hayal', 'cosku', 'ilkkar'];
+// Yayındaki modlarda üstteki söz 30 sn'de bir yumuşakça değişir (ilk cümle modun kendi sözü).
+export const MOOD_LINES = {
+  dusunce: {
+    tr: ['Düşünceler bulut gibi; gelir, geçer. Sen buradasın, derin bir nefes al.', 'Her şeyi bu gece çözmek zorunda değilsin.', 'Omuzlarını bırak. Nefes al, yavaşça ver.', 'Yarın yeni bir sayfa. Bu gece sadece dinlen.'],
+    en: ["Thoughts are like clouds; they come and go. You're here, take a deep breath.", "You don't have to solve everything tonight.", 'Let your shoulders drop. Breathe in, slowly out.', 'Tomorrow is a new page. Tonight, just rest.'],
+  },
+  huzur: {
+    tr: ['Bir bardak çay, mırlayan bir kedi. Yeter.', 'Acele yok. Bu an sadece senin.', 'Sessizlik de bir dost olabilir.', 'Küçük şeyler, büyük huzur.'],
+    en: ['A glass of tea, a purring cat. Enough.', 'No rush. This moment is yours.', 'Silence can be a friend too.', 'Small things, big calm.'],
+  },
+  hayal: {
+    tr: ['Gözlerimi kapattım, oda gökyüzüne açıldı.', 'Hayal kurmak da bir dinlenme biçimi.', 'Bir yıldız seç, ona bir dilek fısılda.', 'Bu gece aklın istediği yere uçabilir.'],
+    en: ['I closed my eyes and the room opened into the sky.', 'Daydreaming is a kind of rest too.', 'Pick a star and whisper a wish.', 'Tonight your mind can fly anywhere.'],
+  },
+  cosku: {
+    tr: ['Bazen sebepsiz mutluluk da gelir. Bu gece onlardan.', 'Gülümse; burada olman güzel.', 'Küçük bir sevinç bütün odayı ısıtır.', 'Bu enerjiyi birlikte paylaşalım.'],
+    en: ['Sometimes happiness comes for no reason. Tonight is one of those.', "Smile; it's nice that you're here.", 'A small joy warms the whole room.', "Let's share this energy together."],
+  },
+  ilkkar: {
+    tr: ['Şehir sessizleşti. İlk kar camda eriyor.', 'Kar tanesi gibi yavaşla; hiçbir yere yetişmen gerekmiyor.', 'Dışarısı soğuk, içerisi sıcak.', 'Her kar tanesi bir kez düşer; bu an da öyle.'],
+    en: ['The city went quiet. The first snow melts on the glass.', "Slow down like a snowflake; there's nowhere you need to be.", "It's cold outside, warm inside.", 'Each snowflake falls once; so does this moment.'],
+  },
+};
 export const showNum = (id) => SHOW_MOODS.indexOf(id) + 1; // 0 = listede değil
 export { FX_KEYS };

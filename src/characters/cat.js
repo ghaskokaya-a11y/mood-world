@@ -129,3 +129,50 @@ export function drawCat(ctx, cat, t, alpha = 1) {
 }
 
 export { approach };
+
+/* Yavru kedi "Pofuduk": yerde oyuncak balıkla oynar. 6 sn'lik döngü: pusu (kuyruk/kalça sallama) →
+   pati vuruşu → balık sekip döner → yavru kafasını yana eğer. Rastgelelik yok (deterministik). */
+const FISH = '#ff9a4d', FISH2 = '#ffd27a';
+function toyFish(ctx, x, y, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.fillStyle = FISH;
+  ctx.beginPath(); ctx.ellipse(0, 0, 30, 15, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(26, 0); ctx.lineTo(46, -14); ctx.lineTo(46, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 30, 15, 0, 0, TAU); ctx.clip();
+  ctx.fillStyle = FISH2; for (const sx of [-6, 8]) { ctx.fillRect(sx, -16, 6, 32); } ctx.restore();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-16, -3, 3.5, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+export function drawKitten(ctx, t, x = 740, y = 1660) {
+  const c = t % 6;
+  const crouch = c < 2.2 ? Math.sin(c * 9) * 0.5 + 0.5 : 0;            // pusu: kalça sallama
+  const swat = c > 2.2 && c < 2.7 ? Math.sin(((c - 2.2) / 0.5) * Math.PI) : 0; // pati vuruşu
+  const hop = c > 2.4 && c < 3.4 ? Math.sin(((c - 2.4) / 1.0) * Math.PI) : 0;  // balık seker
+  const tilt = c > 3.4 && c < 5 ? Math.sin(((c - 3.4) / 1.6) * Math.PI) * 0.25 : 0;
+  const fx = x - 120 - (c > 2.4 && c < 3.4 ? (c - 2.4) * 30 : c >= 3.4 ? 30 : 0) + (c > 5 ? (c - 5) * 30 : 0);
+  // gölgeler
+  ctx.fillStyle = 'rgba(10,8,30,0.28)';
+  ctx.beginPath(); ctx.ellipse(x, y + 4, 50, 10, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(fx, y + 6, 30 * (1 - hop * 0.4), 6, 0, 0, TAU); ctx.fill();
+  toyFish(ctx, fx, y - 12 - hop * 70, hop * 2.4 + Math.sin(t * 2) * 0.08);
+  ctx.save(); ctx.translate(x, y); ctx.scale(-0.68, 0.68); // sola bakar, küçük
+  ctx.lineJoin = 'round';
+  // kuyruk (pusuda hızlı sallanır)
+  tail(ctx, 40, -10, t * (crouch > 0 ? 3 : 1), 14 + crouch * 10, 70, 0.9);
+  const low = crouch * 14;
+  ctx.fillStyle = FUR; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.ellipse(10, -40 + low * 0.3, 62, 40, -0.08, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.clip(); ctx.fillStyle = SPOT2; ctx.beginPath(); ctx.ellipse(36, -66, 28, 20, 0, 0, TAU); ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.ellipse(10, -40 + low * 0.3, 62, 40, -0.08, 0, TAU); ctx.stroke();
+  // ön pati (vuruşta öne uzanır)
+  const px = -50 - swat * 70, py = -6 - swat * 40;
+  ctx.lineCap = 'round'; ctx.lineWidth = 22; ctx.strokeStyle = INK;
+  ctx.beginPath(); ctx.moveTo(-30, -24); ctx.lineTo(px, py); ctx.stroke();
+  ctx.lineWidth = 12; ctx.strokeStyle = FUR; ctx.stroke();
+  ctx.lineWidth = 22; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(-10, -20); ctx.lineTo(-24, 0); ctx.stroke();
+  ctx.lineWidth = 12; ctx.strokeStyle = FUR; ctx.stroke();
+  // kafa (büyük, yavru oranı)
+  ctx.save(); ctx.translate(-56, -78 + low); ctx.rotate(-tilt); ctx.scale(1.05, 1.05);
+  catHead(ctx, t + 1.7, { closed: false, yawn: 0 }); ctx.restore();
+  ctx.restore();
+}
