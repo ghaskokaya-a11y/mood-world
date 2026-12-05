@@ -23,7 +23,7 @@ const OPS = {
   rain: (c) => ({ op: 'rain', v: clampNum(c.v, 0, 1, 0.5) }),
   pause: (c) => ({ op: 'pause', on: !!c.on }),
   auto: (c) => ({ op: 'auto', on: !!c.on, minutes: clampNum(c.minutes, 1, 60, 6), pool: c.pool === 'all' ? 'all' : 'core' }),
-  ui: (c) => ['show', 'hints', 'logo', 'topPad'].includes(c.key) && { op: 'ui', key: c.key, value: c.key === 'topPad' ? clampNum(c.value, 0, 400, 150) : !!c.value },
+  ui: (c) => ['show', 'hints', 'logo', 'gifts', 'topPad'].includes(c.key) && { op: 'ui', key: c.key, value: c.key === 'topPad' ? clampNum(c.value, 0, 400, 150) : !!c.value },
   lang: (c) => ['tr', 'en'].includes(c.v) && { op: 'lang', v: c.v },
   promo: () => ({ op: 'promo' }),
   ping: () => ({ op: 'ping' }),

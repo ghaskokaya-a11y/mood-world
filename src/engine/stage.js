@@ -24,7 +24,7 @@ export function createStage(opts = {}) {
     cat: createCat(), catDelayUntil: 0,
     transients: [], toasts: [], overrides: {},
     vote: null, paused: false, pauseA: 0,
-    ui: { show: true, topPad: opts.topPad ?? 150, hints: true, logo: true, subtitle: null },
+    ui: { show: true, topPad: opts.topPad ?? 150, hints: true, logo: true, gifts: true, subtitle: null },
     rainBoost: 0, fps: 0, camera: { zoom: 1, x: W / 2, y: H / 2 }, likes: 0,
   };
   applyCatTarget(s, first, 0);
@@ -69,6 +69,7 @@ function triggerGift(s, type, meta = {}) {
   if (!g) return false;
   // renk, teşekkür ve tepki o anki moda göre (src/events/giftMood.js)
   s.transients.push({ kind: g.fx, start: s.t, dur: g.dur, pal: paletteOf(s.moodId) });
+  s.lastGift = { type, until: s.t + g.dur }; // listede o hediye parlar
   moodReaction(s, s.moodId, g.dur, catComes);
   if (g.hold) s.overrides.hold = { v: g.hold, until: s.t + g.dur };
   if (g.dream) s.overrides.dream = { v: 1, until: s.t + g.dur };
@@ -334,6 +335,7 @@ function drawUI(ctx, s, m) {
     ctx.fillStyle = '#e9e4ff'; ctx.fillText(hints[idx], W / 2, hy);
     ctx.globalAlpha = 1;
   }
+  if (s.ui.gifts) drawGiftList(ctx, s);
   // teşekkür / bildirim baloncukları
   s.toasts.forEach((tst, i) => {
     const age = s.t - tst.start;
@@ -390,3 +392,32 @@ function drawPause(ctx, s) {
 }
 
 export { MOODS };
+
+// Sağ kenarda sade hediye listesi: hangi hediyenin ne yaptığını gösterir. Fiyat, sayaç,
+// sıralama ya da "gönder" çağrısı YOK (docs/BILIMSEL_RAPOR.md). O an oynayan hediye parlar.
+const GIFT_ICON = { gul: '🌹', kalp: '❤️', kahve: '☕', ay: '🌙', kelebek: '🦋', yildiz: '⭐', galaksi: '🌌' };
+const GIFT_FX = {
+  tr: { gul: 'çiçekler', kalp: 'kalpler', kahve: 'kahve molası', ay: 'ay ışığı', kelebek: 'kelebekler', yildiz: 'yıldız yağmuru', galaksi: 'galaksi' },
+  en: { gul: 'flowers', kalp: 'hearts', kahve: 'coffee break', ay: 'moonlight', kelebek: 'butterflies', yildiz: 'star shower', galaksi: 'galaxy' },
+};
+function drawGiftList(ctx, s) {
+  const lang = s.lang === 'en' ? 'en' : 'tr';
+  const keys = Object.keys(GIFTS), x = W - 258, w = 240, rowH = 70, y0 = 560;
+  const pal = paletteOf(s.moodId);
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = 'rgba(12,14,40,0.55)'; roundRect(ctx, x, y0 - 62, w, 50 + keys.length * rowH + 12, 24); ctx.fill();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.font = '700 26px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = pal[2];
+  ctx.fillText(lang === 'en' ? '🎁 Gifts' : '🎁 Hediyeler', x + 18, y0 - 34);
+  keys.forEach((k, i) => {
+    const y = y0 + i * rowH + rowH / 2 - 8;
+    const on = s.lastGift && s.lastGift.type === k && s.t < s.lastGift.until;
+    if (on) { ctx.globalAlpha = 0.6 + 0.3 * Math.sin(s.t * 5); ctx.fillStyle = pal[0]; roundRect(ctx, x + 8, y - 30, w - 16, 60, 18); ctx.fill(); }
+    ctx.globalAlpha = 0.95;
+    ctx.font = '34px "Apple Color Emoji", "Segoe UI Emoji", sans-serif'; ctx.fillText(GIFT_ICON[k] || '🎁', x + 16, y);
+    ctx.font = '700 26px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(GIFTS[k].label[lang], x + 66, y - 12);
+    ctx.font = '500 21px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = '#d9d4ff'; ctx.fillText(GIFT_FX[lang][k], x + 66, y + 15);
+  });
+  ctx.restore();
+}

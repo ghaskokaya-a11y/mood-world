@@ -79,7 +79,7 @@ $('#autoMin').onchange = () => autoSend({});
 $('#autoPool').onclick = () => autoSend({ pool: last?.auto?.pool === 'all' ? 'core' : 'all' });
 
 // ekran
-const uiState = { show: true, hints: true, logo: true };
+const uiState = { show: true, hints: true, logo: true, gifts: true };
 document.querySelectorAll('[data-ui]').forEach((b) => (b.onclick = () => {
   uiState[b.dataset.ui] = !uiState[b.dataset.ui]; b.classList.toggle('on', uiState[b.dataset.ui]);
   send({ op: 'ui', key: b.dataset.ui, value: uiState[b.dataset.ui] });
