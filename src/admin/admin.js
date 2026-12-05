@@ -108,6 +108,15 @@ transport.onStatus = () => render();
 setInterval(() => { if (Date.now() - lastAt > 3000) render(); }, 1000);
 send({ op: 'ping' });
 
+// Eşleşme bekleyen telefonlar (anahtarsız açılan yayın ekranı kod gösterir; burada onaylanır)
+if (relay) setInterval(() => {
+  fetch(`${relay}/pair/list`, { headers: { 'x-mood-key': key }, cache: 'no-store' }).then((r) => r.json()).then((list) => {
+    const box = $('#pairBox'); box.hidden = !list.length;
+    box.innerHTML = list.map((p) => `<div style="margin-bottom:6px">📱 Eşleşme isteği <b style="font-size:20px;color:var(--gold)">${p.code}</b><br><small>${p.ip}</small></div><button data-pair="${p.code}" style="width:100%">Onayla (kod telefondakiyle aynıysa)</button>`).join('');
+    box.querySelectorAll('[data-pair]').forEach((b) => (b.onclick = () => fetch(`${relay}/pair/approve?code=${b.dataset.pair}`, { method: 'POST', headers: { 'x-mood-key': key } })));
+  }).catch(() => {});
+}, 3000);
+
 // Röleyle açıldıysa: iPhone'a yazılacak adresi göster
 if (relay) {
   fetch(`${relay}/info`, { headers: { 'x-mood-key': key } }).then((r) => r.json()).then((i) => {

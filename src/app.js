@@ -5,7 +5,7 @@ import { MOODS, MOOD_BY_ID, CORE_MOODS } from './moods/moods.js';
 import { AudioEngine } from './audio/audio.js';
 import { EventBus, makeEvent } from './events/bus.js';
 import { Voting, parseComment } from './voting/voting.js';
-import { Transport, resolveRelay } from './admin/transport.js';
+import { Transport, resolveRelay, startPairing } from './admin/transport.js';
 import { validateCommand } from './security/commands.js';
 import { SessionStats } from './analytics/session.js';
 import { drivePromo, drawPromoOverlay, PROMO_LEN } from './moods/promo.js';
@@ -31,6 +31,7 @@ if (!PREVIEW) try { for (const [ch, v] of Object.entries(JSON.parse(localStorage
 const stats = new SessionStats();
 const bus = new EventBus(); // verifyReal yok → 'real' olaylar reddedilir (yetkili bağlayıcı yok)
 const transport = new Transport({ role: PREVIEW ? 'preview' : 'stage', ...resolveRelay(q) });
+if (!transport.relay && !PREVIEW && !PROMO) startPairing(); // anahtarsız açıldıysa panelden eşleştir
 let auto = { on: !PREVIEW && q.get('auto') !== '0', minutes: 6, pool: 'core', left: 6 * 60 };
 const cooldowns = {};
 const errors = [];

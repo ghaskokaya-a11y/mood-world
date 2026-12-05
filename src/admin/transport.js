@@ -28,6 +28,30 @@ export function resolveRelay(q = new URLSearchParams(location.search)) {
   return { relay: relay || null, key };
 }
 
+/** Anahtarsız açılan yayın ekranı (ör. eski ana ekran simgesi) için eşleştirme.
+ *  Yalnızca ev ağındaki röleden açıldıysa çalışır: ekranda 4 haneli kod görünür, bilgisayardaki
+ *  panelden aynı kod onaylanınca anahtar bu cihazda saklanır ve sayfa yenilenir. */
+export function startPairing() {
+  if (!/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)) return;
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:5;background:#161a3e;border:2px solid #f3dfa0;border-radius:16px;padding:16px 22px;color:#fff;font:600 17px system-ui,sans-serif;text-align:center;max-width:86vw';
+  const go = () => fetch('/pair/request', { method: 'POST', cache: 'no-store' }).then((r) => r.ok ? r.json() : Promise.reject(r.status)).then(({ id, code }) => {
+    box.innerHTML = `Panel eşleşmesi<div style="font:800 46px system-ui;color:#f3dfa0;letter-spacing:.12em;margin:6px 0">${code}</div><small style="font-weight:400;opacity:.85">Bilgisayardaki panelde bu kodu onaylayın.</small>`;
+    if (!box.isConnected) document.body.appendChild(box);
+    const started = Date.now();
+    const poll = setInterval(() => {
+      if (Date.now() - started > 170000) { clearInterval(poll); go(); return; } // süre doldu: yeni kod
+      fetch(`/pair/poll?id=${id}`, { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((j) => {
+        if (j?.status !== 'ok') return;
+        clearInterval(poll);
+        try { localStorage.setItem(STORE, JSON.stringify({ relay: location.origin, key: j.key })); } catch { /* depolama kapalı */ }
+        location.reload();
+      }).catch(() => {});
+    }, 2000);
+  }).catch(() => setTimeout(go, 10000));
+  go();
+}
+
 export class Transport {
   constructor({ role, relay = null, key = '' }) {
     this.role = role; this.relay = relay; this.key = key; this.handlers = [];

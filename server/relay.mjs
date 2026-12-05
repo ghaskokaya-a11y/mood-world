@@ -7,7 +7,7 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
-import { timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual, randomBytes, randomInt } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 
 const ROOT = resolve(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
@@ -23,6 +23,8 @@ const lanIps = () => Object.entries(networkInterfaces())
   .filter(([n]) => !/vEthernet|VirtualBox|VMware|WSL|Loopback/i.test(n))
   .flatMap(([, l]) => l).filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
 const hits = new Map(); // basit hız sınırı: IP başına dakikada 600 komut
+const pairs = new Map(); // eşleştirme istekleri: id → { code, ip, ts, ok } (3 dk geçerli)
+const prunePairs = () => { const now = Date.now(); for (const [id, p] of pairs) if (now - p.ts > 180000) pairs.delete(id); };
 
 function keyOk(k) {
   const a = Buffer.from(String(k || '')), b = Buffer.from(KEY);
@@ -38,7 +40,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   // başka cihazdan gelen sayfa isteklerini göster (telefonun ulaşıp ulaşmadığını görmek için; anahtar yazılmaz)
   const ra = req.socket.remoteAddress || '';
-  if (!/^(::1|127\.|::ffff:127\.)/.test(ra) && url.pathname !== '/cmd') console.log(`[${new Date().toLocaleTimeString('tr-TR')}] istek ${ra} ${url.pathname}`);
+  if (!/^(::1|127\.|::ffff:127\.)/.test(ra) && url.pathname !== '/cmd' && url.pathname !== '/pair/poll') console.log(`[${new Date().toLocaleTimeString('tr-TR')}] istek ${ra} ${url.pathname}`);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   if (url.pathname === '/events') {
@@ -58,6 +60,42 @@ const server = http.createServer(async (req, res) => {
     if (!keyOk(req.headers['x-mood-key'])) { res.writeHead(401).end(); return; }
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify({ port: PORT, ips: lanIps(), clients: clients.size }));
+    return;
+  }
+  // Eşleştirme: anahtarı olmayan yayın ekranı (ör. eski ana ekran simgesi) 4 haneli kod gösterir;
+  // anahtar ancak bilgisayardaki panelden (anahtarla) aynı kod onaylanınca o sayfaya verilir.
+  if (url.pathname === '/pair/request' && req.method === 'POST') {
+    if (limited(ra)) { res.writeHead(429).end(); return; }
+    prunePairs();
+    if (pairs.size >= 5) { res.writeHead(429).end(); return; }
+    const id = randomBytes(16).toString('hex'), code = String(randomInt(1000, 10000));
+    pairs.set(id, { code, ip: ra.replace(/^::ffff:/, ''), ts: Date.now(), ok: false });
+    console.log(`[${new Date().toLocaleTimeString('tr-TR')}] eşleşme isteği: ${ra} kod ${code}`);
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ id, code }));
+    return;
+  }
+  if (url.pathname === '/pair/poll') {
+    prunePairs();
+    const p = pairs.get(url.searchParams.get('id') || '');
+    if (!p) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    if (p.ok) { pairs.delete(url.searchParams.get('id')); res.end(JSON.stringify({ status: 'ok', key: KEY })); }
+    else res.end(JSON.stringify({ status: 'pending' }));
+    return;
+  }
+  if (url.pathname === '/pair/list') {
+    if (!keyOk(req.headers['x-mood-key'])) { res.writeHead(401).end(); return; }
+    prunePairs();
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify([...pairs.values()].filter((p) => !p.ok).map((p) => ({ code: p.code, ip: p.ip }))));
+    return;
+  }
+  if (url.pathname === '/pair/approve' && req.method === 'POST') {
+    if (!keyOk(req.headers['x-mood-key'])) { res.writeHead(401).end(); return; }
+    const code = url.searchParams.get('code');
+    let n = 0; for (const p of pairs.values()) if (p.code === code && !p.ok) { p.ok = true; n++; }
+    console.log(`[${new Date().toLocaleTimeString('tr-TR')}] eşleşme onaylandı: kod ${code} (${n})`);
+    res.writeHead(n ? 204 : 404).end();
     return;
   }
   if (url.pathname === '/cmd' && req.method === 'POST') {
