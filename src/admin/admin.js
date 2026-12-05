@@ -1,0 +1,126 @@
+// Yönetim paneli: komut gönderir, yayın ekranından durum alır.
+import { MOODS } from '../moods/moods.js';
+import { GIFTS } from '../events/gifts.js';
+import { CHANNELS } from '../audio/audio.js';
+import { Transport } from './transport.js';
+
+const q = new URLSearchParams(location.search);
+const relay = q.get('relay'), key = q.get('key') || '';
+const transport = new Transport({ role: 'admin', relay, key });
+const $ = (s) => document.querySelector(s);
+const send = (cmd) => transport.send({ kind: 'cmd', cmd });
+let last = null, lastAt = 0, lang = 'tr';
+
+// iframe önizleme ve yayın ekranı linki, röle parametrelerini taşır
+const extra = relay ? `&relay=${encodeURIComponent(relay)}&key=${encodeURIComponent(key)}` : '';
+$('#pv').src = `index.html?preview=1${extra}`;
+$('#openStage').onclick = () => window.open(`index.html?${extra.slice(1)}`, '_blank');
+
+// modlar
+const moodsEl = $('#moods');
+for (const m of MOODS) {
+  const b = document.createElement('button');
+  b.innerHTML = `<b>${m.num}</b>${m.name.tr}`;
+  b.dataset.id = m.id; if (m.complete) b.classList.add('core');
+  b.onclick = () => send({ op: 'mood', id: m.id });
+  moodsEl.append(b);
+}
+
+// hediyeler
+for (const [type, g] of Object.entries(GIFTS)) {
+  const a = document.createElement('button'); a.textContent = g.label.tr;
+  a.onclick = () => send({ op: 'gift', type, source: 'manual', user: $('#giftUser').value });
+  $('#giftsManual').append(a);
+  const t = document.createElement('button'); t.textContent = 'Test: ' + g.label.tr; t.className = 'small';
+  t.onclick = () => send({ op: 'gift', type, source: 'test', user: 'test_izleyici' });
+  $('#giftsTest').append(t);
+}
+
+// etkileşim + yorum testi
+document.querySelectorAll('[data-int]').forEach((b) => (b.onclick = () => send({ op: 'interact', what: b.dataset.int })));
+$('#cSend').onclick = () => { send({ op: 'comment', source: 'test', user: $('#cUser').value || 'test_izleyici', text: $('#cText').value }); $('#cText').value = ''; };
+$('#cText').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#cSend').click(); });
+$('#cBurst').onclick = () => { for (let i = 0; i < 10; i++) send({ op: 'comment', source: 'test', user: `test_${Math.random().toString(36).slice(2, 7)}`, text: `!${1 + Math.floor(Math.random() * 3)}` }); };
+
+// oylama
+document.querySelectorAll('[data-vote]').forEach((b) => (b.onclick = () => send({ op: 'vote', action: b.dataset.vote })));
+$('#voteToggle').onclick = () => send({ op: 'vote', action: last?.voteEnabled ? 'disable' : 'enable' });
+$('#voteEvery').oninput = (e) => { $('#voteEveryLbl').textContent = e.target.value + ' sn'; };
+$('#voteEvery').onchange = (e) => send({ op: 'vote', action: 'interval', interval: Number(e.target.value) });
+
+// ses
+$('#vol').oninput = (e) => send({ op: 'volume', v: Number(e.target.value) });
+const chNames = { rain: 'Yağmur', wind: 'Rüzgâr', clock: 'Saat', purr: 'Mırıltı', city: 'Şehir', music: 'Müzik', sfx: 'Efekt' };
+for (const ch of CHANNELS) {
+  const b = document.createElement('button'); b.className = 'small on'; b.textContent = chNames[ch]; b.dataset.ch = ch;
+  b.onclick = () => send({ op: 'audio', ch, on: !(last?.audioEnabled?.[ch] ?? true) });
+  $('#audioCh').append(b);
+}
+$('#rain').onchange = (e) => send({ op: 'rain', v: Number(e.target.value) });
+
+// otomatik döngü
+const autoSend = (patch) => send({ op: 'auto', on: last?.auto?.on ?? true, minutes: Number($('#autoMin').value), pool: last?.auto?.pool ?? 'core', ...patch });
+$('#autoToggle').onclick = () => autoSend({ on: !(last?.auto?.on) });
+$('#autoMin').oninput = (e) => { $('#autoMinLbl').textContent = e.target.value + ' dk'; };
+$('#autoMin').onchange = () => autoSend({});
+$('#autoPool').onclick = () => autoSend({ pool: last?.auto?.pool === 'all' ? 'core' : 'all' });
+
+// ekran
+const uiState = { show: true, hints: true, logo: true };
+document.querySelectorAll('[data-ui]').forEach((b) => (b.onclick = () => {
+  uiState[b.dataset.ui] = !uiState[b.dataset.ui]; b.classList.toggle('on', uiState[b.dataset.ui]);
+  send({ op: 'ui', key: b.dataset.ui, value: uiState[b.dataset.ui] });
+}));
+$('#topPad').onchange = (e) => send({ op: 'ui', key: 'topPad', value: Number(e.target.value) });
+$('#langBtn').onclick = () => { lang = lang === 'tr' ? 'en' : 'tr'; $('#langBtn').textContent = 'Dil: ' + lang.toUpperCase(); send({ op: 'lang', v: lang }); };
+// confirm() bazı gömülü görünümlerde engellenir: iki dokunuşla onay
+let pauseArm = 0;
+$('#pauseBtn').onclick = () => {
+  const on = !last?.paused;
+  if (on && Date.now() - pauseArm > 3000) { pauseArm = Date.now(); $('#pauseBtn').textContent = 'Emin misin? 3 sn içinde tekrar bas'; return; }
+  pauseArm = 0; send({ op: 'pause', on });
+};
+$('#exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify(last?.stats ?? {}, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `moodworld-oturum-${new Date().toISOString().slice(0, 16)}.json`; a.click();
+};
+
+// durum
+const moodName = Object.fromEntries(MOODS.map((m) => [m.id, m.name.tr]));
+transport.onMessage((msg) => {
+  if (msg.kind !== 'status' || msg.from !== 'stage') return;
+  last = msg; lastAt = Date.now(); render();
+});
+transport.onStatus = () => render();
+setInterval(() => { if (Date.now() - lastAt > 3000) render(); }, 1000);
+send({ op: 'ping' });
+
+function render() {
+  const alive = last && Date.now() - lastAt < 3000;
+  const conn = $('#conn');
+  conn.className = 'pill ' + (alive ? 'ok' : 'bad');
+  conn.textContent = alive ? `yayın ekranı bağlı · ${relay ? 'röle' : 'aynı cihaz'}` : 'yayın ekranı bulunamadı';
+  if (!last) return;
+  document.querySelectorAll('#moods button').forEach((b) => b.classList.toggle('on', b.dataset.id === last.mood));
+  $('#voteToggle').textContent = 'Otomatik oylama: ' + (last.voteEnabled ? 'açık' : 'kapalı');
+  $('#voteToggle').classList.toggle('on', last.voteEnabled);
+  const v = last.vote;
+  $('#voteView').textContent = v
+    ? `${v.closed ? 'SONUÇ' : 'AKTİF'} · kalan ${Math.ceil(v.remaining)} sn\n` + v.options.map((o, i) => `!${i + 1} ${moodName[o.id]}: ${o.count}`).join('\n')
+    : `Sıradaki oylama: ${last.voteEnabled ? last.nextVote + ' sn' : 'kapalı'}`;
+  $('#autoToggle').textContent = 'Otomatik atmosfer döngüsü: ' + (last.auto?.on ? 'açık' : 'kapalı');
+  $('#autoToggle').classList.toggle('on', !!last.auto?.on);
+  $('#autoPool').textContent = 'Döngü: ' + (last.auto?.pool === 'all' ? 'tüm 20 mod' : 'ilk 5 mod');
+  document.querySelectorAll('#audioCh button').forEach((b) => b.classList.toggle('on', last.audioEnabled?.[b.dataset.ch] ?? true));
+  $('#pauseBtn').textContent = last.paused ? '▶ YAYINA DÖN' : '⏸ ACİL DURDUR';
+  const s = last.stats, bs = last.bus;
+  $('#stats').innerHTML = [
+    ['Mod', moodName[last.mood]], ['FPS', last.fps], ['Ses', last.audioStarted ? 'açık' : 'dokunuş bekliyor'],
+    ['Süre', s.minutes + ' dk'], ['Oy (toplam)', s.votes], ['Farklı oy veren', s.uniqueVoters],
+    ['Yorum (test)', s.comments.test], ['Yorum (gerçek)', s.comments.real],
+    ['Olay: manuel', bs.bySource.manual], ['Olay: test', bs.bySource.test], ['Olay: otomatik', bs.bySource.auto], ['Olay: gerçek', bs.bySource.real],
+    ['Tekrar engellenen', bs.duplicate], ['Reddedilen', bs.rejected],
+  ].map(([k, v]) => `<div>${k}<b>${v ?? '—'}</b></div>`).join('');
+  $('#realNote').textContent = `Gerçek TikTok olay bağlayıcısı: ${last.realConnector}. "Gerçek" kaynaklı olaylar doğrulanamadığı için reddedilir.`;
+  $('#errs').textContent = last.errors?.length ? last.errors.map((e) => `${new Date(e.ts).toLocaleTimeString('tr-TR')}  ${e.m}`).join('\n') : 'Hata yok.';
+}

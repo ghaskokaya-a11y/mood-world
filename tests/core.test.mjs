@@ -1,0 +1,99 @@
+// node --test tests/   (bağımlılık gerektirmez)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventBus, makeEvent } from '../src/events/bus.js';
+import { Voting, parseComment } from '../src/voting/voting.js';
+import { validateCommand, cleanText } from '../src/security/commands.js';
+import { MOODS, CORE_MOODS } from '../src/moods/moods.js';
+import { createStage } from '../src/engine/stage.js';
+import { GIFTS } from '../src/events/gifts.js';
+
+test('20 mod tanımlı, ilk 5 tam, her modun sözü/sesi/rengi var', () => {
+  assert.equal(MOODS.length, 20);
+  assert.deepEqual(CORE_MOODS, ['dusunce', 'uyku', 'yalnizlik', 'huzur', 'hayal']);
+  for (const m of MOODS) {
+    assert.ok(m.quote.tr && m.quote.en && m.name.tr, m.id);
+    assert.ok(['sit', 'lie', 'back'].includes(m.pose), m.id);
+    assert.ok(Array.isArray(m.env.wallTop) && typeof m.audio.music === 'number', m.id);
+  }
+  assert.equal(new Set(MOODS.map((m) => m.id)).size, 20);
+});
+
+test('tekrarlanan olay ikinci kez işlenmez', () => {
+  const bus = new EventBus(); let n = 0; bus.on('MOOD_CHANGE', () => n++);
+  const e = makeEvent('MOOD_CHANGE', { id: 'huzur' }, 'manual');
+  assert.equal(bus.emit(e).ok, true);
+  assert.equal(bus.emit(e).reason, 'duplicate');
+  assert.equal(n, 1); assert.equal(bus.stats.duplicate, 1);
+});
+
+test('doğrulanmamış "real" olaylar, bayat olaylar ve sahte kaynak reddedilir', () => {
+  const bus = new EventBus();
+  assert.equal(bus.emit(makeEvent('GIFT_RECEIVED', {}, 'real')).reason, 'unverified-real');
+  const old = makeEvent('MOOD_CHANGE', {}, 'manual'); old.ts -= 10 * 60 * 1000;
+  assert.equal(bus.emit(old).reason, 'stale');
+  const spoof = makeEvent('MOOD_CHANGE', {}, 'test'); spoof.source = 'real';
+  assert.equal(bus.emit(spoof).reason, 'source-mismatch');
+  assert.equal(bus.emit({ id: 'manual-xxxxxx', type: 'HACK', ts: Date.now(), source: 'manual' }).reason, 'bad-type');
+});
+
+test('yorum ayrıştırma (Türkçe karakterler dahil)', () => {
+  assert.deepEqual(parseComment('!Düşünce'), { kind: 'mood', mood: 'dusunce' });
+  assert.deepEqual(parseComment('!YALNIZLIK'), { kind: 'mood', mood: 'yalnizlik' });
+  assert.deepEqual(parseComment('!2'), { kind: 'vote', option: 2 });
+  assert.deepEqual(parseComment('!oyla 3'), { kind: 'vote', option: 3 });
+  assert.deepEqual(parseComment('!oyla huzur'), { kind: 'voteMood', mood: 'huzur' });
+  assert.deepEqual(parseComment('!çay'), { kind: 'interact', what: 'cay' });
+  assert.equal(parseComment('merhaba'), null);
+});
+
+test('oylama: kişi başı 1 oy, eşitlikte öngörülebilir sonuç, hediye etkisi yok', () => {
+  let winner = null;
+  const v = new Voting({ interval: 10, duration: 5, onResult: (w) => (winner = w), rand: () => 0.5 });
+  v.start('dusunce');
+  assert.equal(v.active.options.length, 3);
+  assert.ok(!v.active.options.some((o) => o.id === 'dusunce'));
+  assert.equal(v.vote('ali', 2), true);
+  assert.equal(v.vote('ali', 1), false); // ikinci oy yok
+  assert.equal(v.vote('ayse', 2), true);
+  assert.equal(v.vote('can', 9), false);
+  v.tick(6, 'dusunce');
+  assert.equal(winner, v.history[0].options[1].id);
+  assert.equal(Voting.prototype.gift, undefined); // oylama modülünün hediye girişi yok
+});
+
+test('oylama dışı öneriler sonraki seçeneklere girer', () => {
+  const v = new Voting({ rand: () => 0.1 });
+  v.request('hayal'); v.request('hayal'); v.request('uyku');
+  v.start('dusunce');
+  assert.equal(v.active.options[0].id, 'hayal');
+});
+
+test('komut doğrulama beyaz liste + temizleme', () => {
+  assert.equal(validateCommand({ op: 'eval', code: 'x' }), null);
+  assert.equal(validateCommand({ op: 'mood', id: 'yok' }), null);
+  assert.equal(validateCommand({ op: 'gift', type: 'gul', source: 'real' }), null); // panel 'real' üretemez
+  assert.deepEqual(validateCommand({ op: 'gift', type: 'gul', source: 'manual', user: ' a‮b ' }), { op: 'gift', type: 'gul', source: 'manual', user: 'ab' });
+  assert.equal(cleanText('x'.repeat(100)).length, 24);
+  assert.equal(validateCommand({ op: 'vote', action: 'interval', interval: 5 }).interval, 30);
+});
+
+test('sahne: tüm modlar ve hediyeler hatasız güncellenir/çizilir', () => {
+  const calls = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 100 }) : k.startsWith('create') ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
+  const st = createStage();
+  for (const m of MOODS) { st.setMood(m.id); for (let i = 0; i < 45; i++) st.update(1 / 30); st.render(calls); }
+  for (const g of Object.keys(GIFTS)) { assert.equal(st.gift(g, { source: 'test' }), true); st.update(0.5); st.render(calls); }
+  for (const k of ['kedi', 'cay', 'kahve', 'yagmur']) assert.equal(st.interact(k, {}), true);
+  assert.equal(st.gift('yok'), false);
+});
+
+test('60 dakikalık simülasyon: durum sınırlı kalır (sızıntı yok)', () => {
+  const st = createStage(); const ids = MOODS.map((m) => m.id);
+  for (let s = 0; s < 3600 * 10; s++) {
+    if (s % 600 === 0) st.setMood(ids[(s / 600) % 20]);
+    if (s % 200 === 0) st.gift('yildiz', { source: 'test', user: 'u' + s });
+    st.update(0.1);
+  }
+  assert.ok(st.state.transients.length < 5 && st.state.toasts.length <= 3);
+  assert.ok(Number.isFinite(st.state.env.rain) && Number.isFinite(st.state.cat.x));
+});

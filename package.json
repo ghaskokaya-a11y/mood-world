@@ -1,0 +1,15 @@
+{
+  "name": "mood-world",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MOOD WORLD — TikTok LIVE için Türkçe, etik, gerçek zamanlı 2D animasyonlu PWA. Herkes uyur, bazı zihinler susmaz.",
+  "scripts": {
+    "dev": "node tools/serve.mjs 5173",
+    "test": "node --test tests/",
+    "relay": "node server/relay.mjs",
+    "assets": "cd tools && npm install && node make-assets.mjs",
+    "promo": "cd tools && npm install && node render-promo.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>MOOD WORLD</title>
+<meta name="description" content="Herkes uyur, bazı zihinler susmaz. 20 ruh hali. Bir dünya. Kontrol sende.">
+<meta name="theme-color" content="#0b0d26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MOOD WORLD">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #05061a; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; background: #0b0d26; }
+  #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: radial-gradient(circle at 50% 40%, #2a2160, #07081f 70%); color: #f3dfa0; font: 800 34px "Trebuchet MS", system-ui, sans-serif; z-index: 2; cursor: pointer; text-align: center; }
+  #start small { font: 600 17px system-ui, sans-serif; color: #d9d4ff; opacity: .85; max-width: 80vw; }
+  #start span { font: 700 20px system-ui, sans-serif; color: #fff; padding: 14px 26px; border: 2px solid #f3dfa0; border-radius: 999px; }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="MOOD WORLD canlı sahne"></canvas>
+<div id="start" role="button" tabindex="0">🌙 MOOD WORLD<small>Herkes uyur, bazı zihinler susmaz.</small><span>Başlamak için dokun</span></div>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

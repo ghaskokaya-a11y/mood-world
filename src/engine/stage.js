@@ -1,0 +1,347 @@
+// Sahne yönetmeni: mod geçişleri, poz çapraz geçişi, kedi, hediye animasyonları,
+// yorum etkileşimleri, oylama paneli ve tuval üstü arayüz. DOM kullanmaz.
+import { W, H, TAU, clamp, lerp, smooth, approach, rgb, roundRect, hash } from './util.js';
+import * as Room from '../scenes/room.js';
+import { POSES } from '../characters/hero.js';
+import { createCat, updateCat, drawCat } from '../characters/cat.js';
+import * as FX from '../animations/effects.js';
+import { MOODS, MOOD_BY_ID, FX_KEYS } from '../moods/moods.js';
+import { GIFTS } from '../events/gifts.js';
+import { T } from '../localization/strings.js';
+
+const SHIFT = 110;
+const POS = { lie: { x: 200, y: 1236 }, sit: { x: 470, y: 1030 }, back: { x: 370, y: 1050 } };
+const HEAD = { lie: { x: 225, y: 1150 }, sit: { x: 470, y: 900 }, back: { x: 370, y: 930 } };
+const POSE_FADE = 1.3;
+
+export function createStage(opts = {}) {
+  const first = MOOD_BY_ID[opts.mood || 'dusunce'];
+  const s = {
+    t: 0, lang: opts.lang || 'tr', moodId: first.id, moodStart: 0,
+    pose: first.pose, poseOld: null, poseT: 1,
+    env: structuredCloneEnv(first.env), fx: { ...first.fx }, face: { ...first.face }, lying: first.pose === 'lie' ? 1 : 0,
+    cat: createCat(), catDelayUntil: 0,
+    transients: [], toasts: [], overrides: {},
+    vote: null, paused: false, pauseA: 0,
+    ui: { show: true, topPad: opts.topPad ?? 150, hints: true, logo: true, subtitle: null },
+    rainBoost: 0, fps: 0,
+  };
+  applyCatTarget(s, first, 0);
+  return {
+    state: s,
+    setMood: (id) => setMood(s, id),
+    gift: (type, meta) => triggerGift(s, type, meta),
+    interact: (kind, meta) => interact(s, kind, meta),
+    toast: (text, meta) => pushToast(s, text, meta),
+    setVote: (v) => { s.vote = v; },
+    setPaused: (p) => { s.paused = p; },
+    update: (dt) => update(s, dt),
+    render: (ctx) => render(s, ctx),
+  };
+}
+
+function structuredCloneEnv(env) {
+  const o = {};
+  for (const [k, v] of Object.entries(env)) o[k] = Array.isArray(v) ? [...v] : v;
+  return o;
+}
+
+function applyCatTarget(s, m, delay) {
+  const c = m.cat;
+  s.catPending = { want: c.want, x: c.x, y: c.y, purr: c.purr || 0 };
+  s.catDelayUntil = s.t + delay;
+}
+
+export function setMood(s, id) {
+  const m = MOOD_BY_ID[id];
+  if (!m || (id === s.moodId && s.poseT >= 1)) return false;
+  s.moodId = id; s.moodStart = s.t;
+  if (m.pose !== s.pose) { s.poseOld = s.pose; s.pose = m.pose; s.poseT = 0; s.oldFace = { ...s.lastP }; }
+  applyCatTarget(s, m, m.id === 'yalnizlik' ? 3.5 : 0.8);
+  return true;
+}
+
+function triggerGift(s, type, meta = {}) {
+  const g = GIFTS[type];
+  if (!g) return false;
+  s.transients.push({ kind: g.fx, start: s.t, dur: g.dur });
+  if (g.hold) s.overrides.hold = { v: g.hold, until: s.t + g.dur };
+  if (g.dream) s.overrides.dream = { v: 1, until: s.t + g.dur };
+  if (g.moon) s.overrides.moon = { v: 1.4, until: s.t + g.dur };
+  if (g.catHug) catComes(s, g.dur);
+  s.overrides.thanks = { v: 1, until: s.t + 2.6 };
+  pushToast(s, T(s.lang, 'thanks', meta.user), meta);
+  return true;
+}
+
+function catComes(s, dur) {
+  const target = s.pose === 'lie' ? { x: 420, y: 1290 } : s.pose === 'back' ? { x: 600, y: 1310 } : { x: 720, y: 1330 };
+  s.overrides.cat = { v: { want: 'sit', ...target, purr: 1 }, until: s.t + dur };
+  s.cat.heart = 1;
+}
+
+function interact(s, kind, meta = {}) {
+  const dur = 9;
+  if (kind === 'kedi') { catComes(s, dur); s.transients.push({ kind: 'hearts', start: s.t, dur: 5 }); }
+  else if (kind === 'cay') s.overrides.hold = { v: 'tea', until: s.t + dur };
+  else if (kind === 'kahve') { s.overrides.hold = { v: 'coffee', until: s.t + dur }; s.transients.push({ kind: 'coffee', start: s.t, dur: 6 }); }
+  else if (kind === 'yagmur') s.overrides.rain = { v: 1, until: s.t + 25 };
+  else return false;
+  if (meta.user) pushToast(s, T(s.lang, 'interact_' + kind, meta.user), meta);
+  return true;
+}
+
+function pushToast(s, text, meta = {}) {
+  s.toasts.push({ text, start: s.t, test: meta.source === 'test', manual: meta.source === 'manual' });
+  if (s.toasts.length > 3) s.toasts.shift();
+}
+
+function ov(s, key, fallback) {
+  const o = s.overrides[key];
+  if (o && s.t < o.until) return o.v;
+  if (o) delete s.overrides[key];
+  return fallback;
+}
+
+/* ---------------- Güncelleme ---------------- */
+function update(s, dt) {
+  if (s.paused) { s.pauseA = approach(s.pauseA, 1, 4, dt); s.t += dt * 0.25; return; }
+  s.pauseA = approach(s.pauseA, 0, 3, dt);
+  s.t += dt;
+  const m = MOOD_BY_ID[s.moodId];
+  const rate = 1.2;
+  for (const [k, v] of Object.entries(m.env)) {
+    let target = v;
+    if (k === 'dream') target = ov(s, 'dream', v);
+    if (k === 'moon') target = ov(s, 'moon', v);
+    if (k === 'rain') target = Math.max(v, ov(s, 'rain', 0));
+    if (Array.isArray(v)) s.env[k] = s.env[k].map((c, i) => approach(c, target[i], rate, dt));
+    else s.env[k] = approach(s.env[k], target, rate, dt);
+  }
+  for (const k of FX_KEYS) s.fx[k] = approach(s.fx[k] || 0, m.fx[k] || 0, rate, dt);
+  for (const [k, v] of Object.entries(m.face)) s.face[k] = approach(s.face[k] ?? 0, v, 2, dt);
+  s.lying = approach(s.lying, s.pose === 'lie' ? 1 : 0, 2.2, dt);
+  if (s.poseT < 1) s.poseT = Math.min(1, s.poseT + dt / POSE_FADE);
+  s.transients = s.transients.filter((g) => s.t - g.start < g.dur);
+  s.toasts = s.toasts.filter((g) => s.t - g.start < 5);
+
+  // kedi
+  const want = ov(s, 'cat', null) || (s.t >= s.catDelayUntil ? s.catPending : null);
+  if (want) { s.cat.tx = want.x; s.cat.ty = want.y; s.cat.want = want.want; s.cat.purr = approach(s.cat.purr, want.purr || 0, 2, dt); }
+  updateCat(s.cat, dt, s.t);
+  s.clock = clockText(s);
+}
+
+function clockText(s) {
+  if (s.moodId === 'uyku' || s.fixedClock) return s.fixedClock || '02:17';
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Bu kare için karakter parametreleri (yüz + modun animate fonksiyonu). */
+function characterParams(s, moodId) {
+  const m = MOOD_BY_ID[moodId];
+  const lt = s.t - s.moodStart;
+  const p = { ...s.face, t: s.t, hold: m.hold, sip: 0, toss: 0, float: 0, scribbleSpeed: 1 };
+  const ctx = { env: s.env };
+  if (m.animate) m.animate(p, lt, ctx);
+  // göz kırpma (deterministik)
+  const bc = (s.t + 1.7) % 4.3;
+  p.blink = bc < 0.14 ? Math.sin((bc / 0.14) * Math.PI) : 0;
+  p.hold = ov(s, 'hold', p.hold);
+  if ((p.hold === 'tea' || p.hold === 'coffee') && m.hold !== p.hold) { const c = s.t % 4; p.sip = c > 1.5 && c < 3.5 ? Math.sin(((c - 1.5) / 2) * Math.PI) : 0; }
+  if (ov(s, 'thanks', 0)) { p.smile = Math.max(p.smile, 0.9); p.eyeOpen = Math.max(p.eyeOpen, 0.9); p.lid = 0; p.tears = 0; p.brow = 0; if (p.hold === 'none') p.hold = 'wave'; }
+  return p;
+}
+
+/* ---------------- Çizim ---------------- */
+function render(s, ctx) {
+  const env = { ...s.env, t: s.t, clockText: s.clock || '02:17' };
+  const m = MOOD_BY_ID[s.moodId];
+  ctx.save();
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  // 1) oda (sahne biraz aşağı kaydırılır; üst bölge TikTok arayüzüne ve yazılara kalır)
+  ctx.save(); ctx.translate(0, SHIFT);
+  Room.drawWall(ctx, env);
+  Room.drawFloorDecor(ctx, env);
+  Room.drawOutside(ctx, env);
+  Room.drawWindowFrame(ctx, env);
+  Room.drawCurtain(ctx, env);
+  const p = characterParams(s, s.moodId);
+  s.lastP = p;
+  Room.drawSillItems(ctx, env, s.pose !== 'lie' ? p.hold : 'none');
+  Room.drawNightstand(ctx, env);
+  // 2) rüya dünyası (oda üstüne)
+  FX.dreamWorld(ctx, s.t, env.dream);
+  // 3) yatak + karakter + kedi (katman sırası poza göre)
+  Room.drawBedBase(ctx, env);
+  const drawPose = (pose, alpha, params) => {
+    if (alpha <= 0.01) return;
+    ctx.save(); ctx.globalAlpha *= alpha;
+    const pos = POS[pose];
+    POSES[pose](ctx, pos.x, pos.y + (params.float || 0), params);
+    ctx.restore();
+  };
+  const fadeIn = smooth(s.poseT), fadeOut = 1 - fadeIn;
+  const oldP = s.poseOld ? { ...(s.oldFace || p), t: s.t, blink: 0 } : null;
+  // yatan poz battaniyenin altında
+  if (s.pose === 'lie') drawPose('lie', fadeIn, p);
+  if (s.poseOld === 'lie' && fadeOut > 0.01) drawPose('lie', fadeOut, oldP);
+  Room.drawBlanket(ctx, env, s.lying, p.toss || 0);
+  if (s.poseOld && s.poseOld !== 'lie' && fadeOut > 0.01) drawPose(s.poseOld, fadeOut, oldP);
+  if (s.pose !== 'lie') drawPose(s.pose, fadeIn, p);
+  drawCat(ctx, s.cat, s.t);
+  if (s.cat.heart > 0.02) FX.heart(ctx, s.cat.x, s.cat.y - 230 - (1 - s.cat.heart) * 80, 18);
+
+  // 4) ortam efektleri
+  const head = HEAD[s.pose];
+  const f = s.fx;
+  if (f.scribble > 0.01) FX.scribble(ctx, s.t, f.scribble * fadeIn, head.x, head.y - (s.pose === 'lie' ? 10 : 30), p.scribbleSpeed);
+  if (f.stars > 0.01) FX.stars(ctx, s.t, f.stars);
+  if (f.clouds > 0.01) FX.clouds(ctx, s.t, f.clouds);
+  if (f.fireflies > 0.01) FX.fireflies(ctx, s.t, f.fireflies);
+  if (f.petals > 0.01) FX.petals(ctx, s.t, f.petals);
+  if (f.wilted > 0.01) FX.petals(ctx, s.t, f.wilted, undefined, true);
+  if (f.hearts > 0.01) FX.hearts(ctx, s.t, f.hearts, head.x, head.y + 200);
+  if (f.leaves > 0.01) FX.leaves(ctx, s.t, f.leaves);
+  if (f.birds > 0.01) FX.birds(ctx, s.t, f.birds);
+  if (f.breath > 0.01) FX.breathRing(ctx, s.t, f.breath, head.x, head.y + 40);
+  if (f.doodles > 0.01) FX.doodles(ctx, s.t, f.doodles);
+  if (f.notes > 0.01) FX.notes(ctx, s.t, f.notes, head.x + 150, head.y - 60);
+  if (f.battery > 0.01) FX.battery(ctx, s.t, f.battery, head.x + 40, head.y - 190);
+  if (f.sparkle > 0.01) { ctx.save(); ctx.globalAlpha *= f.sparkle; ctx.fillStyle = 'rgba(255,240,200,0.9)'; for (let i = 0; i < 14; i++) { const k = Math.abs(Math.sin(s.t * 1.3 + i)); FX.sparkle(ctx, 100 + hash(i) * 880, 300 + hash(i * 4) * 1000, 4 + k * 6); } ctx.restore(); }
+
+  // 5) hediye / etkileşim efektleri
+  for (const g of s.transients) {
+    const pr = (s.t - g.start) / g.dur;
+    if (g.kind === 'flowers') FX.giftFlowers(ctx, s.t, pr);
+    else if (g.kind === 'butterflies') FX.giftButterflies(ctx, s.t, pr);
+    else if (g.kind === 'starshower') FX.giftStarShower(ctx, s.t, pr);
+    else if (g.kind === 'moon') FX.giftMoonbeam(ctx, s.t, pr);
+    else if (g.kind === 'galaxy') FX.giftGalaxy(ctx, s.t, pr);
+    else if (g.kind === 'hearts') FX.giftHearts(ctx, s.t, pr, head.x, head.y + 120);
+    else if (g.kind === 'coffee') FX.giftCoffeeSwirl(ctx, s.t, pr, head.x, head.y + 60);
+  }
+
+  ctx.restore();
+  // 6) atmosfer
+  Room.drawAtmosphere(ctx, env);
+
+  // 7) arayüz
+  if (s.ui.show) drawUI(ctx, s, m);
+  if (s.pauseA > 0.01) drawPause(ctx, s);
+  ctx.restore();
+}
+
+function wrap(ctx, text, maxW) {
+  const words = text.split(' '); const lines = []; let line = '';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function drawUI(ctx, s, m) {
+  const top = s.ui.topPad;
+  const lt = s.t - s.moodStart;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // logo
+  if (s.ui.logo) {
+    ctx.font = '800 34px "Trebuchet MS", "Segoe UI", sans-serif';
+    ctx.fillStyle = 'rgba(243,223,160,0.92)';
+    ctx.fillText('MOOD WORLD', W / 2, top);
+  }
+  // mod etiketi
+  const a = smooth(clamp(lt / 1.2));
+  const name = `${m.num}/20 · ${m.name[s.lang]}`;
+  ctx.font = '700 44px "Trebuchet MS", "Segoe UI", sans-serif';
+  const tw = ctx.measureText(name).width + 70;
+  ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(12,14,40,0.62)'; roundRect(ctx, W / 2 - tw / 2, top + 36, tw, 74, 37); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.fillText(name, W / 2, top + 74);
+  // söz / altyazı
+  const quote = s.ui.subtitle ?? m.quote[s.lang];
+  const qa = s.ui.subtitle ? 1 : smooth(clamp((lt - 1.2) / 1.5));
+  if (quote && qa > 0.01) {
+    ctx.globalAlpha = qa;
+    ctx.font = 'italic 600 40px "Trebuchet MS", "Segoe UI", sans-serif';
+    const lines = wrap(ctx, quote, 900);
+    lines.forEach((ln, i) => {
+      const y = top + 160 + i * 52;
+      ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(8,8,26,0.7)'; ctx.strokeText(ln, W / 2, y);
+      ctx.fillStyle = '#f4efff'; ctx.fillText(ln, W / 2, y);
+    });
+  }
+  ctx.globalAlpha = 1;
+  // oylama
+  if (s.vote) drawVote(ctx, s, top + 290);
+  else if (s.ui.hints) {
+    const hints = T(s.lang, 'hints');
+    const idx = Math.floor(s.t / 8) % hints.length;
+    const ha = Math.sin(((s.t % 8) / 8) * Math.PI);
+    ctx.globalAlpha = 0.85 * clamp(ha * 2);
+    ctx.font = '600 32px "Trebuchet MS", "Segoe UI", sans-serif';
+    ctx.fillStyle = 'rgba(12,14,40,0.55)';
+    const hw = ctx.measureText(hints[idx]).width + 50;
+    roundRect(ctx, W / 2 - hw / 2, H - 330, hw, 56, 28); ctx.fill();
+    ctx.fillStyle = '#e9e4ff'; ctx.fillText(hints[idx], W / 2, H - 302);
+    ctx.globalAlpha = 1;
+  }
+  // teşekkür / bildirim baloncukları
+  s.toasts.forEach((tst, i) => {
+    const age = s.t - tst.start;
+    const ta = clamp(age * 4) * clamp((5 - age) * 2);
+    const y = top + 300 + (s.vote ? 380 : 0) + i * 82 - smooth(clamp(age * 3)) * 10;
+    ctx.globalAlpha = ta;
+    ctx.font = '700 36px "Trebuchet MS", "Segoe UI", sans-serif';
+    const label = tst.test ? `[${T(s.lang, 'test')}] ` : '';
+    const text = label + tst.text;
+    const w = ctx.measureText(text).width + 100;
+    ctx.fillStyle = tst.test ? 'rgba(120,60,20,0.85)' : 'rgba(90,40,120,0.82)';
+    roundRect(ctx, W / 2 - w / 2, y - 32, w, 64, 32); ctx.fill();
+    FX.heart(ctx, W / 2 - w / 2 + 40, y, 12);
+    ctx.fillStyle = '#fff'; ctx.fillText(text, W / 2 + 18, y);
+  });
+  ctx.globalAlpha = 1;
+}
+
+function drawVote(ctx, s, y) {
+  const v = s.vote;
+  const sum = v.options.reduce((a, o) => a + o.count, 0), total = Math.max(1, sum);
+  const h = 110 + v.options.length * 74;
+  ctx.fillStyle = 'rgba(10,12,36,0.78)'; roundRect(ctx, 90, y, W - 180, h, 34); ctx.fill();
+  ctx.strokeStyle = 'rgba(243,223,160,0.7)'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#f3dfa0'; ctx.font = '800 40px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(v.closed ? T(s.lang, 'voteResult') : T(s.lang, 'voteTitle'), W / 2, y + 46);
+  // geri sayım çubuğu
+  const frac = clamp(v.remaining / v.duration);
+  ctx.fillStyle = 'rgba(255,255,255,0.15)'; roundRect(ctx, 130, y + 76, W - 260, 10, 5); ctx.fill();
+  ctx.fillStyle = '#f3dfa0'; roundRect(ctx, 130, y + 76, (W - 260) * frac, 10, 5); ctx.fill();
+  v.options.forEach((o, i) => {
+    const oy = y + 110 + i * 74;
+    const mm = MOOD_BY_ID[o.id];
+    const win = v.closed && v.winner === o.id;
+    ctx.fillStyle = win ? 'rgba(243,223,160,0.35)' : 'rgba(255,255,255,0.08)';
+    roundRect(ctx, 130, oy, W - 260, 60, 20); ctx.fill();
+    ctx.fillStyle = 'rgba(160,140,255,0.45)';
+    roundRect(ctx, 130, oy, (W - 260) * (o.count / total), 60, 20); ctx.fill();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '700 34px "Trebuchet MS", "Segoe UI", sans-serif';
+    ctx.fillText(`!${i + 1}  ${mm.name[s.lang]}`, 156, oy + 31);
+    if (sum > 0) { ctx.textAlign = 'right'; ctx.fillText(String(o.count), W - 156, oy + 31); }
+  });
+  ctx.textAlign = 'center';
+}
+
+function drawPause(ctx, s) {
+  ctx.globalAlpha = s.pauseA;
+  ctx.fillStyle = '#0b0d26'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#f3dfa0'; ctx.font = '800 64px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('MOOD WORLD', W / 2, H / 2 - 40);
+  ctx.fillStyle = '#d9d4ff'; ctx.font = '600 40px "Trebuchet MS", "Segoe UI", sans-serif';
+  ctx.fillText(T(s.lang, 'pause'), W / 2, H / 2 + 40);
+  ctx.globalAlpha = 1;
+}
+
+export { MOODS };

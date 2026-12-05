@@ -1,0 +1,218 @@
+// Yayın ekranı (index.html) giriş noktası.
+import { W, H } from './engine/util.js';
+import { createStage } from './engine/stage.js';
+import { MOODS, MOOD_BY_ID, CORE_MOODS } from './moods/moods.js';
+import { AudioEngine } from './audio/audio.js';
+import { EventBus, makeEvent } from './events/bus.js';
+import { Voting, parseComment } from './voting/voting.js';
+import { Transport } from './admin/transport.js';
+import { validateCommand } from './security/commands.js';
+import { SessionStats } from './analytics/session.js';
+import { drivePromo, drawPromoOverlay, PROMO_LEN } from './moods/promo.js';
+import { T } from './localization/strings.js';
+
+const q = new URLSearchParams(location.search);
+const PREVIEW = q.has('preview');
+const PROMO = q.has('promo');
+const lang = q.get('lang') === 'en' ? 'en' : 'tr';
+const FPS = 30;
+const DPR_CAP = Number(q.get('dpr')) || 1.5; // pil/işlemci için düşük tutulur
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d', { alpha: false });
+const stage = createStage({ mood: MOOD_BY_ID[q.get('mood')] ? q.get('mood') : 'dusunce', lang });
+const audio = new AudioEngine();
+const stats = new SessionStats();
+const bus = new EventBus(); // verifyReal yok → 'real' olaylar reddedilir (yetkili bağlayıcı yok)
+const transport = new Transport({ role: PREVIEW ? 'preview' : 'stage', relay: q.get('relay'), key: q.get('key') || '' });
+let auto = { on: !PREVIEW && q.get('auto') !== '0', minutes: 6, pool: 'core', left: 6 * 60 };
+const cooldowns = {};
+const errors = [];
+
+stats.mood(stage.state.moodId);
+
+/* ---------- Boyutlandırma (9:16, letterbox) ---------- */
+function resize() {
+  const vw = innerWidth, vh = innerHeight;
+  const scale = Math.min(vw / W, vh / H);
+  const cssW = Math.round(W * scale), cssH = Math.round(H * scale);
+  const dpr = Math.min(devicePixelRatio || 1, DPR_CAP);
+  canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px';
+  canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+  canvas._k = canvas.width / W;
+}
+addEventListener('resize', resize); resize();
+
+/* ---------- Mod değiştirme (tek yol) ---------- */
+function changeMood(id, source = 'manual') {
+  const r = bus.emit(makeEvent('MOOD_CHANGE', { id }, source));
+  return r.ok;
+}
+bus.on('MOOD_CHANGE', (e) => {
+  if (stage.setMood(e.payload.id)) {
+    stats.mood(e.payload.id);
+    audio.setMoodLevels(MOOD_BY_ID[e.payload.id].audio);
+    auto.left = auto.minutes * 60;
+  }
+});
+bus.on('GIFT_ANIMATION', (e) => {
+  stage.gift(e.payload.type, { user: e.payload.user, source: e.source });
+  stats.gift(e.payload.type, e.source);
+  audio.sfx('gift');
+});
+bus.on('CAT_INTERACTION', (e) => {
+  if (stage.interact(e.payload.what, { user: e.payload.user, source: e.source })) {
+    stats.interact(e.payload.what);
+    if (e.payload.what === 'cay') audio.sfx('glass');
+  }
+});
+bus.on('COMMENT_RECEIVED', (e) => {
+  stats.comment(e.source);
+  const user = e.payload.user;
+  const cmd = parseComment(e.payload.text);
+  if (!cmd) return;
+  if (cmd.kind === 'vote' || cmd.kind === 'voteMood') {
+    bus.emit(makeEvent('VOTE_RECEIVED', { user, option: cmd.option ?? cmd.mood }, e.source));
+  } else if (cmd.kind === 'mood') {
+    if (voting.active && !voting.active.closed) bus.emit(makeEvent('VOTE_RECEIVED', { user, option: cmd.mood }, e.source));
+    else voting.request(cmd.mood);
+  } else if (cmd.kind === 'interact') {
+    const now = performance.now();
+    if ((cooldowns[cmd.what] || 0) > now) return; // herkes için eşit, kısa bekleme
+    cooldowns[cmd.what] = now + 15000;
+    bus.emit(makeEvent('CAT_INTERACTION', { what: cmd.what, user }, e.source));
+  }
+});
+bus.on('VOTE_RECEIVED', (e) => { if (voting.vote(e.payload.user, e.payload.option)) { stats.vote(e.payload.user); } });
+
+/* ---------- Oylama ---------- */
+const voting = new Voting({
+  interval: Number(q.get('voteEvery')) || 180, duration: 30,
+  onChange: (v) => stage.setVote(v),
+  onResult: (id) => { audio.sfx('vote'); setTimeout(() => changeMood(id, 'auto'), 1500); },
+});
+voting.enabled = !PREVIEW && !PROMO;
+
+/* ---------- Yönetim komutları ---------- */
+transport.onMessage((msg) => {
+  // Önizleme, asıl yayın ekranının durumunu yansıtır (oylama sonucu vb. farklılaşmasın)
+  if (PREVIEW && msg.kind === 'status' && msg.from === 'stage') {
+    if (msg.mood !== stage.state.moodId) stage.setMood(msg.mood);
+    stage.setVote(msg.vote); stage.setPaused(msg.paused); return;
+  }
+  if (msg.kind !== 'cmd') return;
+  if (PREVIEW && ['promo', 'pause', 'vote'].includes(msg.cmd?.op)) return;
+  const c = validateCommand(msg.cmd);
+  if (!c) { logError('reddedilen komut'); return; }
+  switch (c.op) {
+    case 'mood': voting.closeWith(c.id); changeMood(c.id, 'manual'); break;
+    case 'gift': bus.emit(makeEvent('GIFT_ANIMATION', { type: c.type, user: c.user }, c.source)); break;
+    case 'comment': bus.emit(makeEvent('COMMENT_RECEIVED', { user: c.user, text: c.text }, 'test')); break;
+    case 'interact': bus.emit(makeEvent('CAT_INTERACTION', { what: c.what }, 'manual')); break;
+    case 'vote':
+      if (c.action === 'start') voting.start(stage.state.moodId);
+      else if (c.action === 'stop') voting.stop();
+      else if (c.action === 'enable') voting.enabled = true;
+      else if (c.action === 'disable') { voting.enabled = false; voting.stop(); }
+      else if (c.action === 'interval') { voting.interval = c.interval; voting.untilNext = Math.min(voting.untilNext, c.interval); }
+      break;
+    case 'audio': audio.setEnabled(c.ch, c.on); break;
+    case 'volume': audio.setMaster(c.v); break;
+    case 'rain': stage.state.overrides.rain = { v: c.v, until: stage.state.t + 3600 }; break;
+    case 'pause': stage.setPaused(c.on); if (c.on) audio.setMaster(0); else audio.setMaster(audio.master || 0.8); break;
+    case 'auto': auto = { on: c.on, minutes: c.minutes, pool: c.pool, left: c.minutes * 60 }; break;
+    case 'ui': stage.state.ui[c.key] = c.value; break;
+    case 'lang': stage.state.lang = c.v; break;
+    case 'promo': location.search = '?promo=1'; break;
+    case 'ping': sendStatus(); break;
+  }
+});
+function logError(m) { errors.push({ ts: Date.now(), m }); if (errors.length > 50) errors.shift(); stats.errors++; }
+addEventListener('error', (e) => logError(e.message));
+
+function sendStatus() {
+  if (PREVIEW) return;
+  transport.send({
+    kind: 'status', mood: stage.state.moodId, fps: Math.round(fpsAvg), paused: stage.state.paused,
+    vote: voting.view(), voteEnabled: voting.enabled, nextVote: Math.round(voting.untilNext), auto,
+    audioStarted: audio.started, audioEnabled: audio.enabled, connection: transport.status,
+    realConnector: 'yok (yetkili TikTok olay erişimi bulunmuyor)', bus: bus.stats, stats: stats.summary(),
+    errors: [...errors.slice(-10), ...bus.log.slice(-10).map((l) => ({ ts: l.ts, m: l.msg }))],
+  });
+}
+setInterval(sendStatus, 1000);
+
+/* ---------- Başlatma (iOS ses izni için dokunuş) ---------- */
+const startEl = document.getElementById('start');
+async function begin() {
+  startEl?.remove();
+  if (!PREVIEW) {
+    await audio.start();
+    audio.setMoodLevels(MOOD_BY_ID[stage.state.moodId].audio);
+    try { await navigator.wakeLock?.request('screen'); } catch { /* desteklenmiyor */ }
+    try { if (q.has('fs')) await document.documentElement.requestFullscreen?.(); } catch { /* iOS Safari'de yok */ }
+  }
+  if (PROMO) promoStart = performance.now();
+}
+if (PREVIEW) { startEl?.remove(); }
+else { startEl.querySelector('span').textContent = T(lang, 'tap'); startEl.addEventListener('pointerup', begin, { once: true }); }
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible') { try { await navigator.wakeLock?.request('screen'); } catch {} }
+});
+
+/* ---------- Dokunma: karaktere/kediye dokununca ufak tepki ---------- */
+canvas.addEventListener('pointerup', (e) => {
+  if (!audio.started) return;
+  const r = canvas.getBoundingClientRect();
+  const x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H;
+  const cat = stage.state.cat;
+  if (Math.hypot(x - cat.x, y - (cat.y + 110 - 60)) < 140) bus.emit(makeEvent('CAT_INTERACTION', { what: 'kedi' }, 'manual'));
+});
+
+/* ---------- Klavye (masaüstü testleri) ---------- */
+addEventListener('keydown', (e) => {
+  const i = '1234567890'.indexOf(e.key);
+  if (i >= 0) changeMood(MOODS[e.shiftKey ? i + 10 : i]?.id, 'manual');
+  if (e.key === 'v') voting.start(stage.state.moodId);
+  if (e.key === 'p') stage.setPaused(!stage.state.paused);
+});
+
+/* ---------- Ana döngü: 30 FPS sınırı, gizliyken durur ---------- */
+let last = performance.now(), acc = 0, fpsAvg = FPS, promoStart = null;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now; acc += dt;
+  if (acc < 1 / FPS - 0.002) return;
+  const step = Math.min(acc, 0.1); acc = 0;
+  fpsAvg = fpsAvg * 0.9 + (1 / step) * 0.1;
+  if (PROMO && promoStart != null) {
+    const pt = (now - promoStart) / 1000;
+    if (pt < PROMO_LEN) drivePromo(stage, pt);
+  }
+  voting.tick(step, stage.state.moodId);
+  if (auto.on && !voting.active && !stage.state.paused) {
+    auto.left -= step;
+    if (auto.left <= 0) {
+      const pool = auto.pool === 'all' ? MOODS.map((m) => m.id) : CORE_MOODS;
+      const next = pool[(pool.indexOf(stage.state.moodId) + 1) % pool.length];
+      changeMood(next, 'auto');
+      auto.left = auto.minutes * 60;
+    }
+  }
+  stage.update(step);
+  const k = canvas._k;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  stage.render(ctx);
+  if (PROMO && promoStart != null) drawPromoOverlay(ctx, (now - promoStart) / 1000);
+}
+requestAnimationFrame(frame);
+
+addEventListener('pagehide', () => stats.save());
+
+if ('serviceWorker' in navigator && !PREVIEW && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('./sw.js').catch(() => logError('service worker kaydedilemedi'));
+}
+
+// Hata ayıklama için (tarayıcı konsolu)
+globalThis.moodWorld = { stage, voting, bus, audio, stats, changeMood };
