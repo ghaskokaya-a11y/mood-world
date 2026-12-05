@@ -40,6 +40,16 @@
   .mix label { display:flex; align-items:center; gap:6px; font-size:13px; } .mix input[type=range]{ width:100%; } .mix input[type=checkbox]{ width:20px; height:20px; }
   .note { font-size:12px; color:var(--mute); margin:6px 0 0; }
   .tag { font-size:11px; color:var(--warn); }
+  /* Gerçek hediye sütunu: sayfanın sağında hep görünür */
+  .dock { background:#1a1638; border:2px solid #f3dfa0; border-radius:12px; padding:12px; margin-bottom:12px; }
+  .dock h2 { margin-top:0; }
+  .dock input { width:100%; box-sizing:border-box; margin:6px 0 8px; }
+  .dockBtns { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .dockBtns button { width:100%; margin:0; }
+  @media (min-width: 900px) {
+    body { padding-right:256px; }
+    .dock { position:fixed; top:12px; right:12px; bottom:12px; width:220px; overflow-y:auto; margin:0; z-index:5; }
+  }
 </style>
 </head>
 <body>
@@ -50,6 +60,13 @@
     <button id="openStage" class="small">Yayın ekranı ↗</button>
   </div>
 </header>
+
+<aside class="dock" aria-label="Gerçek hediye tepkileri">
+  <h2>🎁 Hediye <span class="tag">TEST yok</span></h2>
+  <input id="giftUser" type="text" placeholder="Gönderen adı" maxlength="24">
+  <div id="giftsManual" class="dockBtns"></div>
+  <p class="note">TikTok'ta gerçek bir hediye gördüğünüzde: adı yazın, hediyeye basın. Animasyon yayında hemen oynar. TikTok hediyeleri otomatik gelmez (resmî erişim yok).</p>
+</aside>
 
 <div class="grid">
   <section class="preview">
@@ -100,11 +117,8 @@
   </section>
 
   <section>
-    <h2>Hediye animasyonu</h2>
-    <div class="row" id="giftsManual"></div>
-    <p class="note"><b>Manuel:</b> TikTok'ta gerçek bir hediye gördüğünüzde teşekkür animasyonunu buradan tetikleyin. Gönderen adını isterseniz yazın (boş bırakılabilir).</p>
-    <div class="row"><input id="giftUser" type="text" placeholder="Gönderen adı (isteğe bağlı)" maxlength="24"></div>
-    <h2 style="margin-top:12px">Test / simülasyon <span class="tag">yayında "TEST" etiketiyle görünür</span></h2>
+    <h2>Hediye testi <span class="tag">yayında "TEST" etiketiyle görünür</span></h2>
+    <p class="note">Gerçek hediyeler için sağdaki <b>🎁 Hediye</b> sütununu kullanın.</p>
     <div class="row" id="giftsTest"></div>
   </section>
 
