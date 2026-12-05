@@ -451,24 +451,25 @@ function goalAdd(s, kind, n) {
 }
 function drawGoal(ctx, s) {
   const g = s.goal, lang = s.lang === 'en' ? 'en' : 'tr';
-  const x = 18, y = 498, w = 250, h = 150, pal = paletteOf(s.moodId);
+  // Ekranın altında, yatay şerit (üst kısım mod adı ve söz için boş kalır)
+  const w = 760, h = 100, x = (W - w) / 2, y = H - 140 - h, pal = paletteOf(s.moodId);
   const p = clamp(g.cur / g.target);
   const icon = g.kind === 'follow' ? '➕' : '❤️';
   const title = g.kind === 'follow' ? (lang === 'en' ? 'Follow goal' : 'Takip hedefi') : (lang === 'en' ? 'Like goal' : 'Beğeni hedefi');
+  const fmt = (n) => n.toLocaleString(lang === 'en' ? 'en-US' : 'tr-TR');
   ctx.save();
   ctx.globalAlpha = 0.92;
-  ctx.fillStyle = 'rgba(12,14,40,0.55)'; roundRect(ctx, x, y, w, h, 24); ctx.fill();
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.font = '700 26px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = pal[2];
-  ctx.fillText(icon + ' ' + title, x + 18, y + 32);
+  ctx.fillStyle = 'rgba(12,14,40,0.6)'; roundRect(ctx, x, y, w, h, 28); ctx.fill();
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left'; ctx.font = '700 28px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = pal[2];
+  ctx.fillText(icon + ' ' + title, x + 26, y + 32);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff';
+  ctx.fillText(g.done ? (lang === 'en' ? 'Done! 💛' : 'Tamam! 💛') : `${fmt(Math.min(g.cur, g.target))} / ${fmt(g.target)}`, x + w - 26, y + 32);
   // çubuk
-  ctx.fillStyle = 'rgba(255,255,255,0.15)'; roundRect(ctx, x + 18, y + 64, w - 36, 26, 13); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.15)'; roundRect(ctx, x + 26, y + 60, w - 52, 24, 12); ctx.fill();
   if (p > 0) {
-    const gr = ctx.createLinearGradient(x + 18, 0, x + w - 18, 0); gr.addColorStop(0, pal[0]); gr.addColorStop(1, pal[1]);
-    ctx.fillStyle = gr; roundRect(ctx, x + 18, y + 64, Math.max(26, (w - 36) * p), 26, 13); ctx.fill();
+    const gr = ctx.createLinearGradient(x + 26, 0, x + w - 26, 0); gr.addColorStop(0, pal[0]); gr.addColorStop(1, pal[1]);
+    ctx.fillStyle = gr; roundRect(ctx, x + 26, y + 60, Math.max(24, (w - 52) * p), 24, 12); ctx.fill();
   }
-  ctx.font = '700 28px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = '#ffffff';
-  const fmt = (n) => n.toLocaleString(lang === 'en' ? 'en-US' : 'tr-TR');
-  ctx.fillText(g.done ? (lang === 'en' ? 'Done! 💛' : 'Tamam! 💛') : `${fmt(Math.min(g.cur, g.target))} / ${fmt(g.target)}`, x + 18, y + 120);
   ctx.restore();
 }
