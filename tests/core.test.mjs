@@ -115,3 +115,18 @@ test('canlı yayın tepkileri: beğeni/takip yalnızca manual veya test kaynağ�
   assert.equal(validateCommand({ op: 'follow', user: 'x', source: 'real' }).source, 'test'); // "gerçek" taklit edilemez
   assert.equal(validateCommand({ op: 'like', count: 99, source: 'manual' }).count, 20);
 });
+
+test('hediyeler moda uyar: renk, cümle ve tepki; rastgelelik ve büyüklük farkı yok', async () => {
+  const { MOOD_GROUP, paletteOf, thanksText } = await import('../src/events/giftMood.js');
+  const { MOODS } = await import('../src/moods/moods.js');
+  for (const m of MOODS) assert.ok(MOOD_GROUP[m.id], `grup eksik: ${m.id}`);
+  assert.notDeepEqual(paletteOf('ilkkar'), paletteOf('cosku'));
+  assert.equal(thanksText('huzun', 'tr', 'Ayşe', 1), thanksText('huzun', 'tr', 'Ayşe', 1)); // deterministik
+  assert.match(thanksText('cosku', 'tr', '', 0), /dostum/);
+  const { createStage } = await import('../src/engine/stage.js');
+  const a = createStage({ mood: 'huzun' }), b = createStage({ mood: 'huzun' });
+  a.gift('gul', { user: 'x', source: 'manual' }); b.gift('galaksi', { user: 'x', source: 'manual' });
+  assert.equal(a.state.toasts.at(-1).text, b.state.toasts.at(-1).text); // ucuz/pahalı aynı sıcaklık
+  assert.ok(a.state.overrides.lamp && a.state.overrides.cat); // destek grubu: ışık + kedi
+  assert.deepEqual(a.state.transients.at(-1).pal, paletteOf('huzun'));
+});

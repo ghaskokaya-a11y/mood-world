@@ -7,6 +7,7 @@ import { createCat, updateCat, drawCat } from '../characters/cat.js';
 import * as FX from '../animations/effects.js';
 import { MOODS, MOOD_BY_ID, FX_KEYS } from '../moods/moods.js';
 import { GIFTS } from '../events/gifts.js';
+import { paletteOf, thanksText, moodReaction } from '../events/giftMood.js';
 import { T } from '../localization/strings.js';
 
 const SHIFT = 110;
@@ -66,13 +67,15 @@ export function setMood(s, id) {
 function triggerGift(s, type, meta = {}) {
   const g = GIFTS[type];
   if (!g) return false;
-  s.transients.push({ kind: g.fx, start: s.t, dur: g.dur });
+  // renk, teşekkür ve tepki o anki moda göre (src/events/giftMood.js)
+  s.transients.push({ kind: g.fx, start: s.t, dur: g.dur, pal: paletteOf(s.moodId) });
+  moodReaction(s, s.moodId, g.dur, catComes);
   if (g.hold) s.overrides.hold = { v: g.hold, until: s.t + g.dur };
   if (g.dream) s.overrides.dream = { v: 1, until: s.t + g.dur };
   if (g.moon) s.overrides.moon = { v: 1.4, until: s.t + g.dur };
   if (g.catHug) catComes(s, g.dur);
   s.overrides.thanks = { v: 1, until: s.t + 2.6 };
-  pushToast(s, T(s.lang, 'thanks', meta.user), meta);
+  pushToast(s, thanksText(s.moodId, s.lang, meta.user, s.giftN = (s.giftN || 0) + 1), meta);
   return true;
 }
 
@@ -132,10 +135,11 @@ function update(s, dt) {
     if (k === 'dream') target = ov(s, 'dream', v);
     if (k === 'moon') target = ov(s, 'moon', v);
     if (k === 'rain') target = Math.max(v, ov(s, 'rain', 0));
+    if (k === 'lamp') target = Math.max(v, ov(s, 'lamp', 0));
     if (Array.isArray(v)) s.env[k] = s.env[k].map((c, i) => approach(c, target[i], rate, dt));
     else s.env[k] = approach(s.env[k], target, rate, dt);
   }
-  for (const k of FX_KEYS) s.fx[k] = approach(s.fx[k] || 0, m.fx[k] || 0, rate, dt);
+  for (const k of FX_KEYS) s.fx[k] = approach(s.fx[k] || 0, Math.max(m.fx[k] || 0, ov(s, 'fx_' + k, 0)), rate, dt);
   for (const [k, v] of Object.entries(m.face)) s.face[k] = approach(s.face[k] ?? 0, v, 2, dt);
   s.lying = approach(s.lying, s.pose === 'lie' ? 1 : 0, 2.2, dt);
   if (s.poseT < 1) s.poseT = Math.min(1, s.poseT + dt / POSE_FADE);
@@ -250,12 +254,12 @@ function render(s, ctx) {
   // 5) hediye / etkileşim efektleri
   for (const g of s.transients) {
     const pr = (s.t - g.start) / g.dur;
-    if (g.kind === 'flowers') FX.giftFlowers(ctx, s.t, pr);
-    else if (g.kind === 'butterflies') FX.giftButterflies(ctx, s.t, pr);
-    else if (g.kind === 'starshower') FX.giftStarShower(ctx, s.t, pr);
-    else if (g.kind === 'moon') FX.giftMoonbeam(ctx, s.t, pr);
-    else if (g.kind === 'galaxy') FX.giftGalaxy(ctx, s.t, pr);
-    else if (g.kind === 'hearts') FX.giftHearts(ctx, s.t, pr, head.x, head.y + 120);
+    if (g.kind === 'flowers') FX.giftFlowers(ctx, s.t, pr, g.pal);
+    else if (g.kind === 'butterflies') FX.giftButterflies(ctx, s.t, pr, g.pal);
+    else if (g.kind === 'starshower') FX.giftStarShower(ctx, s.t, pr, g.pal);
+    else if (g.kind === 'moon') FX.giftMoonbeam(ctx, s.t, pr, g.pal);
+    else if (g.kind === 'galaxy') FX.giftGalaxy(ctx, s.t, pr, g.pal);
+    else if (g.kind === 'hearts') FX.giftHearts(ctx, s.t, pr, head.x, head.y + 120, g.pal);
     else if (g.kind === 'coffee') FX.giftCoffeeSwirl(ctx, s.t, pr, head.x, head.y + 60);
     else if (g.kind === 'likes') FX.likeHearts(ctx, s.t, pr);
     else if (g.kind === 'follow') FX.followSparkle(ctx, s.t, pr);

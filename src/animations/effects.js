@@ -195,7 +195,7 @@ export function dreamWorld(ctx, t, a) {
 
 /* ---------- Hediye/etkileşim geçici efektleri (p: 0..1 ilerleme) ---------- */
 
-export function giftFlowers(ctx, t, p) {
+export function giftFlowers(ctx, t, p, pal) {
   const fade = p > 0.85 ? 1 - (p - 0.85) / 0.15 : 1;
   ctx.save(); ctx.globalAlpha *= fade;
   const spots = [[140, 870], [230, 870], [330, 870], [470, 1240], [900, 1080], [60, 1240], [1000, 1240]];
@@ -206,7 +206,7 @@ export function giftFlowers(ctx, t, p) {
     ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 14, y - h / 2, x, y - h); ctx.stroke();
     const b = smooth(clamp(g * 1.4 - 0.4));
     if (b > 0) {
-      ctx.fillStyle = i % 2 ? '#ff6f91' : '#e8436b';
+      ctx.fillStyle = pal ? pal[i % 2] : (i % 2 ? '#ff6f91' : '#e8436b');
       for (let k = 0; k < 5; k++) {
         const ang = (k / 5) * TAU + t * 0.2;
         ctx.beginPath(); ctx.ellipse(x + Math.cos(ang) * 12 * b, y - h + Math.sin(ang) * 12 * b, 14 * b, 9 * b, ang, 0, TAU); ctx.fill();
@@ -218,10 +218,10 @@ export function giftFlowers(ctx, t, p) {
   ctx.restore();
 }
 
-export function giftButterflies(ctx, t, p) {
+export function giftButterflies(ctx, t, p, pal) {
   const fade = Math.sin(clamp(p) * Math.PI);
   ctx.save(); ctx.globalAlpha *= fade;
-  const cols = ['#9fd8ff', '#ffc4e6', '#ffe08a', '#b9a4ff'];
+  const cols = pal ? [pal[0], pal[1], pal[2], pal[0]] : ['#9fd8ff', '#ffc4e6', '#ffe08a', '#b9a4ff'];
   for (let i = 0; i < 9; i++) {
     const x = (hash(i) * W + t * 60 * (i % 2 ? 1 : -1) + W * 2) % W;
     const y = 300 + hash(i * 3) * 1000 + Math.sin(t * 1.5 + i) * 70;
@@ -238,7 +238,7 @@ export function giftButterflies(ctx, t, p) {
   ctx.restore();
 }
 
-export function giftStarShower(ctx, t, p) {
+export function giftStarShower(ctx, t, p, pal) {
   ctx.save(); ctx.globalAlpha *= Math.sin(clamp(p) * Math.PI);
   for (let i = 0; i < 40; i++) {
     const ph = (p * 2.2 + hash(i)) % 1;
@@ -246,12 +246,12 @@ export function giftStarShower(ctx, t, p) {
     const y = ph * H * 0.9;
     ctx.strokeStyle = 'rgba(255,240,190,0.55)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 70, y - 70); ctx.stroke();
-    ctx.fillStyle = '#fff3c2'; sparkle(ctx, x, y, 7);
+    ctx.fillStyle = pal ? pal[i % 3] : '#fff3c2'; sparkle(ctx, x, y, 7);
   }
   ctx.restore();
 }
 
-export function giftMoonbeam(ctx, t, p) {
+export function giftMoonbeam(ctx, t, p, pal) {
   const a = Math.sin(clamp(p) * Math.PI);
   ctx.save(); ctx.globalAlpha *= a;
   const g = ctx.createLinearGradient(470, 330, 600, 1500);
@@ -260,31 +260,31 @@ export function giftMoonbeam(ctx, t, p) {
   ctx.beginPath(); ctx.moveTo(420, 320); ctx.lineTo(560, 300); ctx.lineTo(900, 1650); ctx.lineTo(300, 1650); ctx.closePath(); ctx.fill();
   for (let i = 0; i < 18; i++) {
     const y = 400 + ((hash(i) * 1200 + t * 30) % 1200), x = 380 + hash(i * 3) * 380 + (y - 400) * 0.15;
-    ctx.fillStyle = 'rgba(255,250,220,0.8)'; ctx.fillRect(x, y, 3, 3);
+    ctx.fillStyle = pal ? pal[2] : 'rgba(255,250,220,0.8)'; ctx.fillRect(x, y, 3, 3);
   }
   ctx.restore();
 }
 
-export function giftGalaxy(ctx, t, p) {
+export function giftGalaxy(ctx, t, p, pal) {
   const a = Math.sin(clamp(p) * Math.PI);
   ctx.save(); ctx.globalAlpha *= a; ctx.translate(W / 2, 640); ctx.rotate(t * 0.4);
   for (let arm = 0; arm < 3; arm++) {
     for (let i = 0; i < 60; i++) {
       const r = i * 7, ang = i * 0.12 + (arm * TAU) / 3;
-      ctx.fillStyle = `hsla(${260 + i * 1.5},90%,${70 + hash(i) * 20}%,${0.9 - i / 70})`;
+      if (pal) { ctx.fillStyle = pal[(i + arm) % 3]; ctx.globalAlpha = a * (0.9 - i / 70); } else ctx.fillStyle = `hsla(${260 + i * 1.5},90%,${70 + hash(i) * 20}%,${0.9 - i / 70})`;
       ctx.beginPath(); ctx.arc(Math.cos(ang) * r, Math.sin(ang) * r * 0.6, 4 + hash(i + arm) * 4, 0, TAU); ctx.fill();
     }
   }
   ctx.restore();
 }
 
-export function giftHearts(ctx, t, p, cx, cy) {
+export function giftHearts(ctx, t, p, cx, cy, pal) {
   ctx.save(); ctx.globalAlpha *= p > 0.8 ? (1 - p) / 0.2 : 1;
   for (let i = 0; i < 14; i++) {
     const ph = clamp(p * 1.6 - hash(i) * 0.5);
     if (ph <= 0) continue;
     const x = cx + (hash(i * 3) - 0.5) * 360, y = cy - ph * 500;
-    heart(ctx, x, y, 14 + hash(i * 7) * 16);
+    heart(ctx, x, y, 14 + hash(i * 7) * 16, pal ? pal[i % 2] : undefined);
   }
   ctx.restore();
 }
