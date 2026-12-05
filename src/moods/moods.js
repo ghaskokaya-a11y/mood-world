@@ -45,7 +45,7 @@ export const MOODS = [
   mood({
     id: 'dusunce', num: 1, complete: true, pose: 'lie',
     name: { tr: 'Fazla Düşünmek', en: 'Overthinking' },
-    quote: { tr: 'Saat geç oldu ama aklım hâlâ dünkü konuşmada.', en: "It's late, but my mind is still in yesterday's conversation." },
+    quote: { tr: 'Düşünceler bulut gibi; gelir, geçer. Sen buradasın, derin bir nefes al.', en: "Thoughts are like clouds; they come and go. You're here, take a deep breath." },
     env: { wallTop: '#141c46', wallBot: '#202a5e', tint: '#06092a', tintA: 0.2, vignette: 0.6, rain: 0.4, lamp: 0.15, clockGlow: 0.6 },
     face: { eyeOpen: 0.9, lid: 0.45, smile: -0.25, brow: 0.4 },
     fx: { scribble: 1 },
