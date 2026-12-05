@@ -65,6 +65,9 @@
   <h2>🎁 Hediye <span class="tag">TEST yok</span></h2>
   <input id="giftUser" type="text" placeholder="Gönderen adı" maxlength="24">
   <div id="giftsManual" class="dockBtns"></div>
+  <h2 style="margin-top:14px">🎵 Ses</h2>
+  <button id="mixSoft" style="width:100%">Hafif müzik önde · yağmur kısık</button>
+  <button id="mixReset" class="small" style="width:100%;margin-top:6px">Sesi varsayılana al</button>
   <p class="note">TikTok'ta gerçek bir hediye gördüğünüzde: adı yazın, hediyeye basın. Animasyon yayında hemen oynar. TikTok hediyeleri otomatik gelmez (resmî erişim yok).</p>
 </aside>
 
@@ -82,9 +85,10 @@
   </section>
 
   <section id="phoneUrl" hidden>
-    <h2>📱 iPhone'da açılacak adres (aynı Wi-Fi)</h2>
+    <h2>📱 Telefonu bağla (aynı Wi-Fi)</h2>
+    <div id="phoneQr" style="background:#fff;padding:10px;border-radius:10px;width:max-content;margin:0 auto 8px"></div>
+    <p class="note">1) iPhone <b>Kamera</b> ile okut, bağlantıyı <b>Safari</b>'de aç (Chrome'da açılırsa ⋯ › Open in Safari). 2) Paylaş (□↑) › <b>Add to Home Screen / Ana Ekrana Ekle</b> › Ekle. 3) Sahneyi her zaman ana ekrandaki <b>MOOD WORLD</b> simgesinden aç: adres çubuğu görünmez, panel bağlı kalır. İlk açılış: İlk Kar.</p>
     <pre><code></code></pre>
-    <p class="note">iPhone'da <b>Safari</b>'ye yazın → sahneye dokunun (ses başlar) → adres çubuğundaki <b>aA › Araç Çubuğunu Gizle</b>. Anahtar ilk açılıştan sonra adres çubuğundan silinir ve Safari'de saklanır; sayfa yenilense de bağlantı sürer.</p>
   </section>
 
   <section class="live">
@@ -171,6 +175,7 @@
     <div class="row" style="margin-top:8px"><button id="exportBtn" class="small">Oturum özetini indir (JSON)</button></div>
   </section>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script type="module" src="src/admin/admin.js"></script>
 </body>
 </html>

@@ -49,6 +49,10 @@ $('#voteEvery').oninput = (e) => { $('#voteEveryLbl').textContent = e.target.val
 $('#voteEvery').onchange = (e) => send({ op: 'vote', action: 'interval', interval: Number(e.target.value) });
 
 // ses
+// Hazır karışım: hafif müzik önde, yağmur kısık (yayın ekranı bu ayarı cihazında saklar)
+const setMix = (m) => { for (const [ch, v] of Object.entries(m)) { send({ op: 'chvol', ch, v }); const r = document.querySelector(`[data-vol="${ch}"]`); if (r) r.value = v; } };
+$('#mixSoft').onclick = () => setMix({ rain: 0.3, music: 1.5, piano: 1.5, lofi: 1.5 });
+$('#mixReset').onclick = () => setMix(Object.fromEntries(CHANNELS.filter((c) => c !== 'sfx').map((c) => [c, 1])));
 $('#vol').oninput = (e) => send({ op: 'volume', v: Number(e.target.value) });
 // kanal başına aç/kapat + seviye
 for (const ch of CHANNELS) {
@@ -109,7 +113,10 @@ if (relay) {
   fetch(`${relay}/info`, { headers: { 'x-mood-key': key } }).then((r) => r.json()).then((i) => {
     const el = $('#phoneUrl'); if (!el || !i.ips?.length) return;
     el.hidden = false;
-    el.querySelector('code').textContent = i.ips.map((ip) => `http://${ip}:${i.port}/?relay=self&key=${key}`).join('\n');
+    // Ana ekran adresi: anahtarı taşır, İlk Kar ile açılır (iOS "Ana Ekrana Ekle" bu adresi kaydeder)
+    const urls = i.ips.map((ip) => `http://${ip}:${i.port}/?ana=1&mood=ilkkar&relay=self&key=${encodeURIComponent(key)}`);
+    el.querySelector('code').textContent = urls.join('\n');
+    if (globalThis.qrcode) { const qr = qrcode(0, 'M'); qr.addData(urls[0]); qr.make(); $('#phoneQr').innerHTML = qr.createImgTag(5, 0); }
   }).catch(() => {});
 }
 
