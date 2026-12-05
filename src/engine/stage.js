@@ -5,7 +5,7 @@ import * as Room from '../scenes/room.js';
 import { POSES } from '../characters/hero.js';
 import { createCat, updateCat, drawCat } from '../characters/cat.js';
 import * as FX from '../animations/effects.js';
-import { MOODS, MOOD_BY_ID, FX_KEYS } from '../moods/moods.js';
+import { MOODS, MOOD_BY_ID, FX_KEYS, SHOW_MOODS, showNum } from '../moods/moods.js';
 import { GIFTS } from '../events/gifts.js';
 import { paletteOf, thanksText, moodReaction } from '../events/giftMood.js';
 import { T } from '../localization/strings.js';
@@ -302,7 +302,8 @@ function drawUI(ctx, s, m) {
   }
   // mod etiketi
   const a = smooth(clamp(lt / 1.2));
-  const name = `${m.num}/${MOODS.length} · ${m.name[s.lang]}`;
+  const sn = showNum(m.id);
+  const name = sn ? `${sn}/${SHOW_MOODS.length} · ${m.name[s.lang]}` : m.name[s.lang];
   ctx.font = '700 44px "Trebuchet MS", "Segoe UI", sans-serif';
   const tw = ctx.measureText(name).width + 70;
   ctx.globalAlpha = a;
@@ -329,7 +330,7 @@ function drawUI(ctx, s, m) {
     const hy = top + 300;
     // Her ikinci 8 sn'de mod slaytı: izleyici hangi modu nasıl isteyeceğini görür
     const slot = Math.floor(s.t / 8);
-    if (slot % 2 === 0) drawMoodSlide(ctx, s, hy, slot / 2);
+    if (slot % 2 === 0) drawMoodSlide(ctx, s, hy);
     else {
       const hints = T(s.lang, 'hints');
       const idx = Math.floor(slot / 2) % hints.length;
@@ -479,34 +480,34 @@ function drawGoal(ctx, s) {
   ctx.restore();
 }
 
-/* Mod slaytı: 3 mod kartı sağdan kayarak gelir, 8 sn durur, sola kayar. Her turda sıradaki 3 mod.
-   Kart: numara · ad · yorumda yazılacak komut (!id). Şimdiki mod kartı vurgulanır. */
-function drawMoodSlide(ctx, s, cy, n) {
+/* Mod slaytı: yayındaki 5 mod tek sırada kart olarak sağdan kayarak gelir, 8 sn durur, sola kayar.
+   Kart: numara · ad · yorumda yazılacak kod. Şimdiki mod kartı vurgulanır. */
+function drawMoodSlide(ctx, s, cy) {
   const lang = s.lang === 'en' ? 'en' : 'tr';
-  const per = 3, start = (n * per) % MOODS.length;
-  const cards = [0, 1, 2].map((i) => MOODS[(start + i) % MOODS.length]);
-  const u = (s.t % 8) / 8;                       // 0..1 slayt içi zaman
+  const cards = SHOW_MOODS.map((id) => MOOD_BY_ID[id]);
+  const u = (s.t % 8) / 8;
   const inP = smooth(clamp(u / 0.1)), outP = smooth(clamp((u - 0.9) / 0.1));
-  const dx = (1 - inP) * W - outP * W;          // sağdan gir, sola çık
+  const dx = (1 - inP) * W - outP * W;
   const pal = paletteOf(s.moodId);
-  const cw = 300, ch = 116, gap = 18, x0 = (W - (per * cw + (per - 1) * gap)) / 2 + dx;
+  const per = cards.length, gap = 10, cw = Math.floor((W - 40 - (per - 1) * gap) / per), ch = 112;
+  const x0 = (W - (per * cw + (per - 1) * gap)) / 2 + dx;
   ctx.save();
   ctx.globalAlpha = 0.95;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = '700 28px "Trebuchet MS", "Segoe UI", sans-serif';
-  const title = lang === 'en' ? `Change the mood · comment the code (${MOODS.length} moods)` : `Modu sen değiştir · yoruma kodu yaz (${MOODS.length} mod)`;
+  const title = lang === 'en' ? 'Pick the mood · comment the code' : 'Modu sen seç · yoruma kodu yaz';
   const tw = ctx.measureText(title).width + 44;
   ctx.fillStyle = 'rgba(12,14,40,0.62)'; roundRect(ctx, W / 2 - tw / 2 + dx, cy - 30, tw, 48, 24); ctx.fill();
   ctx.fillStyle = pal[2]; ctx.fillText(title, W / 2 + dx, cy - 6);
   cards.forEach((m, i) => {
     const x = x0 + i * (cw + gap), y = cy + 32;
     const cur = m.id === s.moodId;
-    ctx.fillStyle = cur ? 'rgba(59,50,144,0.85)' : 'rgba(12,14,40,0.62)'; roundRect(ctx, x, y, cw, ch, 22); ctx.fill();
-    if (cur) { ctx.lineWidth = 3; ctx.strokeStyle = '#f3dfa0'; roundRect(ctx, x, y, cw, ch, 22); ctx.stroke(); }
-    ctx.font = '700 30px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = '#ffffff';
-    ctx.fillText(`${m.num} · ${m.name[lang]}`, x + cw / 2, y + 38, cw - 24);
-    ctx.font = '800 34px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = pal[0];
-    ctx.fillText('!' + m.id, x + cw / 2, y + 82, cw - 24);
+    ctx.fillStyle = cur ? 'rgba(59,50,144,0.88)' : 'rgba(12,14,40,0.62)'; roundRect(ctx, x, y, cw, ch, 20); ctx.fill();
+    if (cur) { ctx.lineWidth = 3; ctx.strokeStyle = '#f3dfa0'; roundRect(ctx, x, y, cw, ch, 20); ctx.stroke(); }
+    ctx.font = '700 24px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = '#ffffff';
+    ctx.fillText(`${i + 1} · ${m.name[lang]}`, x + cw / 2, y + 36, cw - 14);
+    ctx.font = '800 28px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = pal[0];
+    ctx.fillText('!' + m.id, x + cw / 2, y + 78, cw - 14);
   });
   ctx.restore();
 }

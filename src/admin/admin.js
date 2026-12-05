@@ -1,5 +1,5 @@
 // Yönetim paneli: komut gönderir, yayın ekranından durum alır.
-import { MOODS } from '../moods/moods.js';
+import { MOODS, SHOW_MOODS } from '../moods/moods.js';
 import { GIFTS } from '../events/gifts.js';
 import { CHANNELS, CHANNEL_NAMES } from '../audio/audio.js';
 import { Transport, resolveRelay } from './transport.js';
@@ -18,22 +18,28 @@ $('#openStage').onclick = () => window.open(`index.html?${extra.slice(1)}`, '_bl
 
 // modlar
 const moodsEl = $('#moods');
-for (const m of MOODS) {
+const ordered = [...SHOW_MOODS.map((id) => MOODS.find((m) => m.id === id)), ...MOODS.filter((m) => !SHOW_MOODS.includes(m.id))];
+for (const m of ordered) {
   const b = document.createElement('button');
-  b.innerHTML = `<b>${m.num}</b>${m.name.tr}`;
-  b.dataset.id = m.id; if (m.complete) b.classList.add('core');
+  const sn = SHOW_MOODS.indexOf(m.id) + 1;
+  b.innerHTML = sn ? `<b>${sn}</b>${m.name.tr} <small style="color:var(--mute)">!${m.id}</small>` : `<b>${m.num}</b>${m.name.tr}`;
+  b.dataset.id = m.id; if (sn) b.classList.add('core'); else { b.classList.add('extra'); b.hidden = true; }
   b.onclick = () => send({ op: 'mood', id: m.id });
   moodsEl.append(b);
 }
 
 // Mod arama: izleyicinin yorumundaki kelimeyi yazın (Türkçe harf, boşluk, ! ve # fark etmez); Enter ilk eşleşeni seçer
 const norm = (t) => String(t).toLocaleLowerCase('tr').replace(/[çğıöşü]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[c]).replace(/[^a-z0-9]/g, '');
-const moodMatches = (qq) => { const k = norm(qq); if (!k) return MOODS; return MOODS.filter((m) => String(m.num) === k || m.id.includes(k) || norm(m.name.tr).includes(k) || norm(m.name.en).includes(k)); };
-$('#moodSearch').oninput = (e) => { const ok = new Set(moodMatches(e.target.value).map((m) => m.id)); document.querySelectorAll('#moods button').forEach((b) => (b.hidden = !ok.has(b.dataset.id))); };
+const moodMatches = (qq) => { const k = norm(qq); if (!k) return MOODS; const sn = SHOW_MOODS[Number(k) - 1]; if (/^[1-5]$/.test(k) && sn) return MOODS.filter((m) => m.id === sn); return MOODS.filter((m) => String(m.num) === k || m.id.includes(k) || norm(m.name.tr).includes(k) || norm(m.name.en).includes(k)); };
+let showAll = false;
+const applyMoodFilter = () => { const qv = $('#moodSearch').value; const ok = new Set(moodMatches(qv).map((m) => m.id)); document.querySelectorAll('#moods button').forEach((b) => (b.hidden = !ok.has(b.dataset.id) || (!showAll && !qv && b.classList.contains('extra')))); };
+$('#moodSearch').oninput = applyMoodFilter;
+$('#moodAll').onclick = () => { showAll = !showAll; $('#moodAll').textContent = showAll ? 'Sadece yayındaki 5 mod' : 'Diğer 25 modu göster'; applyMoodFilter(); };
+applyMoodFilter();
 $('#moodSearch').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   const m = moodMatches(e.target.value)[0]; if (!m) return;
-  send({ op: 'mood', id: m.id }); e.target.value = ''; e.target.oninput({ target: e.target });
+  send({ op: 'mood', id: m.id }); e.target.value = ''; applyMoodFilter();
 });
 
 // hediyeler
@@ -164,7 +170,7 @@ function render() {
     : `Sıradaki oylama: ${last.voteEnabled ? last.nextVote + ' sn' : 'kapalı'}`;
   $('#autoToggle').textContent = 'Otomatik atmosfer döngüsü: ' + (last.auto?.on ? 'açık' : 'kapalı');
   $('#autoToggle').classList.toggle('on', !!last.auto?.on);
-  $('#autoPool').textContent = 'Döngü: ' + (last.auto?.pool === 'all' ? `tüm ${MOODS.length} mod` : 'ilk 5 mod');
+  $('#autoPool').textContent = 'Döngü: ' + (last.auto?.pool === 'all' ? `tüm ${MOODS.length} mod` : 'yayındaki 5 mod');
   document.querySelectorAll('#audioCh [data-ch]').forEach((b) => { b.checked = last.audioEnabled?.[b.dataset.ch] ?? true; });
   $('#pauseBtn').textContent = last.paused ? '▶ YAYINA DÖN' : '⏸ ACİL DURDUR';
   const s = last.stats, bs = last.bus;

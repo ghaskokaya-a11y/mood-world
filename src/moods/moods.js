@@ -238,4 +238,7 @@ export const MOODS = [
 
 export const MOOD_BY_ID = Object.fromEntries(MOODS.map((m) => [m.id, m]));
 export const CORE_MOODS = MOODS.filter((m) => m.complete).map((m) => m.id);
+// Yayında gösterilen kısa liste (sırası = ekrandaki 1–5 numarası). Diğer 25 mod kodda durur, panelden açılabilir.
+export const SHOW_MOODS = ['dusunce', 'huzur', 'hayal', 'cosku', 'ilkkar'];
+export const showNum = (id) => SHOW_MOODS.indexOf(id) + 1; // 0 = listede değil
 export { FX_KEYS };

@@ -80,10 +80,11 @@
   </section>
 
   <section>
-    <h2>Ruh hali (30)</h2>
+    <h2>Ruh hali · yayında 5 mod</h2>
     <div class="row"><input id="moodSearch" type="text" placeholder="Yorumdaki modu yaz (ilk kar, !huzur, 29…) · Enter = seç" maxlength="40"></div>
     <div id="moods" class="moods"></div>
-    <p class="note">Mor kenarlı ilk 5 mod tam sahnelidir; 6–30 aynı altyapıyla çalışır.</p>
+    <div class="row" style="margin-top:8px"><button id="moodAll" class="small">Diğer 25 modu göster</button></div>
+    <p class="note">İzleyici yoruma <b>!ilkkar</b>, <b>!huzur</b>… ya da numara yazınca: arama kutusuna yazıp Enter'a basın veya butona dokunun. TikTok yorumları otomatik okunmaz (resmî erişim yok).</p>
   </section>
 
   <section id="phoneUrl" hidden>
@@ -168,7 +169,7 @@
       <button id="autoToggle">Otomatik atmosfer döngüsü: açık</button>
       <label>her</label><input id="autoMin" type="range" min="2" max="20" step="1" value="6"><span id="autoMinLbl">6 dk</span>
     </div>
-    <div class="row"><button id="autoPool" class="small">Döngü: ilk 5 mod</button></div>
+    <div class="row"><button id="autoPool" class="small">Döngü: yayındaki 5 mod</button></div>
   </section>
 
   <section>

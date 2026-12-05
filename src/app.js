@@ -1,7 +1,7 @@
 // Yayın ekranı (index.html) giriş noktası.
 import { W, H } from './engine/util.js';
 import { createStage } from './engine/stage.js';
-import { MOODS, MOOD_BY_ID, CORE_MOODS } from './moods/moods.js';
+import { MOODS, MOOD_BY_ID, CORE_MOODS, SHOW_MOODS } from './moods/moods.js';
 import { AudioEngine } from './audio/audio.js';
 import { EventBus, makeEvent } from './events/bus.js';
 import { Voting, parseComment } from './voting/voting.js';
@@ -103,6 +103,7 @@ bus.on('VOTE_RECEIVED', (e) => { if (voting.vote(e.payload.user, e.payload.optio
 
 /* ---------- Oylama ---------- */
 const voting = new Voting({
+  pool: SHOW_MOODS,
   interval: Number(q.get('voteEvery')) || 180, duration: 30,
   onChange: (v) => stage.setVote(v),
   onResult: (id) => { audio.sfx('vote'); setTimeout(() => changeMood(id, 'auto'), 1500); },
@@ -218,7 +219,7 @@ function frame(now) {
   if (auto.on && !voting.active && !stage.state.paused) {
     auto.left -= step;
     if (auto.left <= 0) {
-      const pool = auto.pool === 'all' ? MOODS.map((m) => m.id) : CORE_MOODS;
+      const pool = auto.pool === 'all' ? MOODS.map((m) => m.id) : SHOW_MOODS;
       const next = pool[(pool.indexOf(stage.state.moodId) + 1) % pool.length];
       changeMood(next, 'auto');
       auto.left = auto.minutes * 60;
