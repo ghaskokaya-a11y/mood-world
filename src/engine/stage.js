@@ -327,16 +327,21 @@ function drawUI(ctx, s, m) {
   else if (s.ui.hints && !s.toasts.length) {
     // TikTok'un alt yorum akışıyla çakışmasın diye ipucu üstte, sözün altında durur
     const hy = top + 300;
-    const hints = T(s.lang, 'hints');
-    const idx = Math.floor(s.t / 8) % hints.length;
-    const ha = Math.sin(((s.t % 8) / 8) * Math.PI);
-    ctx.globalAlpha = 0.85 * clamp(ha * 2);
-    ctx.font = '600 32px "Trebuchet MS", "Segoe UI", sans-serif';
-    ctx.fillStyle = 'rgba(12,14,40,0.55)';
-    const hw = ctx.measureText(hints[idx]).width + 50;
-    roundRect(ctx, W / 2 - hw / 2, hy - 28, hw, 56, 28); ctx.fill();
-    ctx.fillStyle = '#e9e4ff'; ctx.fillText(hints[idx], W / 2, hy);
-    ctx.globalAlpha = 1;
+    // Her ikinci 8 sn'de mod slaytı: izleyici hangi modu nasıl isteyeceğini görür
+    const slot = Math.floor(s.t / 8);
+    if (slot % 2 === 0) drawMoodSlide(ctx, s, hy, slot / 2);
+    else {
+      const hints = T(s.lang, 'hints');
+      const idx = Math.floor(slot / 2) % hints.length;
+      const ha = Math.sin(((s.t % 8) / 8) * Math.PI);
+      ctx.globalAlpha = 0.85 * clamp(ha * 2);
+      ctx.font = '600 32px "Trebuchet MS", "Segoe UI", sans-serif';
+      ctx.fillStyle = 'rgba(12,14,40,0.55)';
+      const hw = ctx.measureText(hints[idx]).width + 50;
+      roundRect(ctx, W / 2 - hw / 2, hy - 28, hw, 56, 28); ctx.fill();
+      ctx.fillStyle = '#e9e4ff'; ctx.fillText(hints[idx], W / 2, hy);
+      ctx.globalAlpha = 1;
+    }
   }
   if (s.ui.gifts) drawGiftList(ctx, s);
   if (s.goal) drawGoal(ctx, s);
@@ -406,7 +411,7 @@ const GIFT_FX = {
 };
 function drawGiftList(ctx, s) {
   const lang = s.lang === 'en' ? 'en' : 'tr';
-  const keys = Object.keys(GIFTS), x = W - 258, w = 240, rowH = 70, y0 = 560;
+  const keys = Object.keys(GIFTS), x = W - 258, w = 240, rowH = 58, y0 = 676;
   const pal = paletteOf(s.moodId);
   ctx.save();
   ctx.globalAlpha = 0.9;
@@ -417,11 +422,11 @@ function drawGiftList(ctx, s) {
   keys.forEach((k, i) => {
     const y = y0 + i * rowH + rowH / 2 - 8;
     const on = s.lastGift && s.lastGift.type === k && s.t < s.lastGift.until;
-    if (on) { ctx.globalAlpha = 0.6 + 0.3 * Math.sin(s.t * 5); ctx.fillStyle = pal[0]; roundRect(ctx, x + 8, y - 30, w - 16, 60, 18); ctx.fill(); }
+    if (on) { ctx.globalAlpha = 0.6 + 0.3 * Math.sin(s.t * 5); ctx.fillStyle = pal[0]; roundRect(ctx, x + 8, y - 26, w - 16, 52, 16); ctx.fill(); }
     ctx.globalAlpha = 0.95;
     ctx.font = '34px "Apple Color Emoji", "Segoe UI Emoji", sans-serif'; ctx.fillText(GIFT_ICON[k] || '🎁', x + 16, y);
-    ctx.font = '700 26px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(GIFTS[k].label[lang], x + 66, y - 12);
-    ctx.font = '500 21px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = '#d9d4ff'; ctx.fillText(GIFT_FX[lang][k], x + 66, y + 15);
+    ctx.font = '700 26px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(GIFTS[k].label[lang], x + 66, y - 10);
+    ctx.font = '500 21px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = '#d9d4ff'; ctx.fillText(GIFT_FX[lang][k], x + 66, y + 14);
   });
   ctx.restore();
 }
@@ -471,5 +476,37 @@ function drawGoal(ctx, s) {
     const gr = ctx.createLinearGradient(x + 26, 0, x + w - 26, 0); gr.addColorStop(0, pal[0]); gr.addColorStop(1, pal[1]);
     ctx.fillStyle = gr; roundRect(ctx, x + 26, y + 60, Math.max(24, (w - 52) * p), 24, 12); ctx.fill();
   }
+  ctx.restore();
+}
+
+/* Mod slaytı: 3 mod kartı sağdan kayarak gelir, 8 sn durur, sola kayar. Her turda sıradaki 3 mod.
+   Kart: numara · ad · yorumda yazılacak komut (!id). Şimdiki mod kartı vurgulanır. */
+function drawMoodSlide(ctx, s, cy, n) {
+  const lang = s.lang === 'en' ? 'en' : 'tr';
+  const per = 3, start = (n * per) % MOODS.length;
+  const cards = [0, 1, 2].map((i) => MOODS[(start + i) % MOODS.length]);
+  const u = (s.t % 8) / 8;                       // 0..1 slayt içi zaman
+  const inP = smooth(clamp(u / 0.1)), outP = smooth(clamp((u - 0.9) / 0.1));
+  const dx = (1 - inP) * W - outP * W;          // sağdan gir, sola çık
+  const pal = paletteOf(s.moodId);
+  const cw = 300, ch = 116, gap = 18, x0 = (W - (per * cw + (per - 1) * gap)) / 2 + dx;
+  ctx.save();
+  ctx.globalAlpha = 0.95;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '700 28px "Trebuchet MS", "Segoe UI", sans-serif';
+  const title = lang === 'en' ? `Change the mood · comment the code (${MOODS.length} moods)` : `Modu sen değiştir · yoruma kodu yaz (${MOODS.length} mod)`;
+  const tw = ctx.measureText(title).width + 44;
+  ctx.fillStyle = 'rgba(12,14,40,0.62)'; roundRect(ctx, W / 2 - tw / 2 + dx, cy - 30, tw, 48, 24); ctx.fill();
+  ctx.fillStyle = pal[2]; ctx.fillText(title, W / 2 + dx, cy - 6);
+  cards.forEach((m, i) => {
+    const x = x0 + i * (cw + gap), y = cy + 32;
+    const cur = m.id === s.moodId;
+    ctx.fillStyle = cur ? 'rgba(59,50,144,0.85)' : 'rgba(12,14,40,0.62)'; roundRect(ctx, x, y, cw, ch, 22); ctx.fill();
+    if (cur) { ctx.lineWidth = 3; ctx.strokeStyle = '#f3dfa0'; roundRect(ctx, x, y, cw, ch, 22); ctx.stroke(); }
+    ctx.font = '700 30px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = '#ffffff';
+    ctx.fillText(`${m.num} · ${m.name[lang]}`, x + cw / 2, y + 38, cw - 24);
+    ctx.font = '800 34px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = pal[0];
+    ctx.fillText('!' + m.id, x + cw / 2, y + 82, cw - 24);
+  });
   ctx.restore();
 }

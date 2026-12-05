@@ -26,6 +26,16 @@ for (const m of MOODS) {
   moodsEl.append(b);
 }
 
+// Mod arama: izleyicinin yorumundaki kelimeyi yazın (Türkçe harf, boşluk, ! ve # fark etmez); Enter ilk eşleşeni seçer
+const norm = (t) => String(t).toLocaleLowerCase('tr').replace(/[çğıöşü]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[c]).replace(/[^a-z0-9]/g, '');
+const moodMatches = (qq) => { const k = norm(qq); if (!k) return MOODS; return MOODS.filter((m) => String(m.num) === k || m.id.includes(k) || norm(m.name.tr).includes(k) || norm(m.name.en).includes(k)); };
+$('#moodSearch').oninput = (e) => { const ok = new Set(moodMatches(e.target.value).map((m) => m.id)); document.querySelectorAll('#moods button').forEach((b) => (b.hidden = !ok.has(b.dataset.id))); };
+$('#moodSearch').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const m = moodMatches(e.target.value)[0]; if (!m) return;
+  send({ op: 'mood', id: m.id }); e.target.value = ''; e.target.oninput({ target: e.target });
+});
+
 // hediyeler
 for (const [type, g] of Object.entries(GIFTS)) {
   const a = document.createElement('button'); a.textContent = g.label.tr;
