@@ -3,5 +3,8 @@
   "private": true,
   "type": "module",
   "description": "Yerel üretim araçları: karakter dosyası, sprite, ikon ve tanıtım videosu render'ı",
-  "dependencies": { "@napi-rs/canvas": "^0.1.65" }
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.65",
+    "node-web-audio-api": "^2.3.0"
+  }
 }

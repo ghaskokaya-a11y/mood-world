@@ -9,7 +9,10 @@
     "test": "node --test tests/",
     "relay": "node server/relay.mjs",
     "assets": "cd tools && npm install && node make-assets.mjs",
-    "promo": "cd tools && npm install && node render-promo.mjs"
+    "promo": "cd tools && npm install && node render-promo.mjs",
+    "videos": "cd tools && npm install && node render-video.mjs shots && node render-video.mjs onizleme && node render-video.mjs promo30 && node render-video.mjs demo5 && node render-video.mjs prova10"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }

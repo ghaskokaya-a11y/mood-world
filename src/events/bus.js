@@ -2,7 +2,7 @@
 // Kaynaklar: 'real' (yalnızca yetkili bağlayıcıdan), 'manual' (yayıncı elle), 'test' (simülasyon), 'auto' (otomatik döngü).
 export const EVENT_TYPES = [
   'MOOD_CHANGE', 'COMMENT_RECEIVED', 'VOTE_RECEIVED', 'GIFT_RECEIVED', 'GIFT_ANIMATION',
-  'CAT_INTERACTION', 'ATMOSPHERE_CHANGE', 'CONNECTION_LOST', 'CONNECTION_RESTORED',
+  'CAT_INTERACTION', 'LIKE_RECEIVED', 'FOLLOW_RECEIVED', 'ATMOSPHERE_CHANGE', 'CONNECTION_LOST', 'CONNECTION_RESTORED',
 ];
 export const SOURCES = ['real', 'manual', 'test', 'auto'];
 const MAX_AGE_MS = 5 * 60 * 1000;

@@ -36,6 +36,8 @@
   .stat div { background:#0e1130; border-radius:10px; padding:8px; font-size:12px; color:var(--mute); }
   .stat b { display:block; font-size:18px; color:var(--text); }
   pre { background:#0e1130; border-radius:10px; padding:8px; font-size:11px; max-height:160px; overflow:auto; white-space:pre-wrap; margin:0; }
+  .mix { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap:6px 12px; }
+  .mix label { display:flex; align-items:center; gap:6px; font-size:13px; } .mix input[type=range]{ width:100%; } .mix input[type=checkbox]{ width:20px; height:20px; }
   .note { font-size:12px; color:var(--mute); margin:6px 0 0; }
   .tag { font-size:11px; color:var(--warn); }
 </style>
@@ -97,14 +99,14 @@
       <input id="cText" type="text" placeholder="!kedi, !2, !huzur…" maxlength="80">
       <button id="cSend">Gönder</button>
     </div>
-    <div class="row"><button id="cBurst" class="small">10 rastgele test oyu</button></div>
+    <div class="row"><button id="cBurst" class="small">10 rastgele test oyu</button><button id="likeBtn" class="small">❤ Test beğeni ×5</button><button id="followBtn" class="small">➕ Test takip</button></div>
     <p class="note">Gerçek TikTok yorum bağlantısı yok. Bu alan yalnızca test içindir ve olaylar <b>test</b> olarak işaretlenir.</p>
   </section>
 
   <section>
     <h2>Ses</h2>
     <div class="row"><label>Ana ses</label><input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></div>
-    <div class="row" id="audioCh"></div>
+    <div id="audioCh" class="mix"></div>
     <h2 style="margin-top:12px">Atmosfer</h2>
     <div class="row"><label>Yağmur</label><input id="rain" type="range" min="0" max="1" step="0.05" value="0.5"></div>
     <div class="row">

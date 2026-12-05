@@ -302,3 +302,27 @@ export function giftCoffeeSwirl(ctx, t, p, cx, cy) {
   }
   ctx.restore();
 }
+
+/** Beğeni kalpleri: sağ alttan yukarı süzülür (TikTok beğeni alanına yakın). */
+export function likeHearts(ctx, t, p) {
+  ctx.save();
+  const cols = ['#ff6fa8', '#ff9ac6', '#ffd1e6', '#c79bff'];
+  for (let i = 0; i < 9; i++) {
+    const ph = clamp(p * 1.4 - i * 0.05);
+    if (ph <= 0 || ph >= 1) continue;
+    ctx.globalAlpha = Math.sin(ph * Math.PI);
+    const x = 930 + Math.sin(ph * 7 + i) * 40 - ph * 60, y = 1560 - ph * 600;
+    heart(ctx, x, y, 10 + hash(i) * 8, cols[i % 4]);
+  }
+  ctx.restore();
+}
+/** Takip: pencere çevresinde altın parıltılar. */
+export function followSparkle(ctx, t, p) {
+  ctx.save(); ctx.globalAlpha *= Math.sin(clamp(p) * Math.PI);
+  ctx.fillStyle = '#f3dfa0';
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * TAU + t * 0.8, r = 300 + Math.sin(t * 3 + i) * 30;
+    sparkle(ctx, 350 + Math.cos(a) * r, 660 + Math.sin(a) * r * 1.2, 5 + 3 * Math.abs(Math.sin(t * 4 + i)));
+  }
+  ctx.restore();
+}

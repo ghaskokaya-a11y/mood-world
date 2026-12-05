@@ -20,7 +20,9 @@ Türkiye pazarı için, iPhone'dan TikTok LIVE "mobil oyun" yayınıyla yayınla
 | Ücretsiz yorum komutları + 3 dakikada bir oylama, kişi başı 1 oy | ✅ (test modunda) |
 | Olay sistemi: benzersiz kimlik, zaman, kaynak doğrulama, tekrar engelleme, real/manual/test/auto ayrımı | ✅ |
 | Mobil uyumlu yönetim paneli (önizleme, 20 mod, hediye, oylama, ses, atmosfer, istatistik, hata kaydı, acil durdur) | ✅ |
-| Özgün prosedürel sesler (yağmur, rüzgâr, saat, mırıltı, şehir, ambient müzik, efekt) — kanal bazında kapatılabilir | ✅ |
+| 12 kanallı özgün sentez ses: yağmur, rüzgâr, okyanus, şömine, gece, şehir, saat, mırıltı, ambient pad, piyano, lo-fi ritim, efektler. Kanal başına aç/kapat + seviye, yumuşak mod geçişi, sınırlayıcı | ✅ |
+| Beğeni / takip / yorum / hediye tepkileri (test simülasyonu, ekranda TEST etiketi) | ✅ |
+| Sesli demo videoları (uygulama kodundan render): 30 sn tanıtım, 5 dk 20 mod, 10 dk prova + 20 ekran görüntüsü + yayın önizlemesi | ✅ → docs/DEMO_RAPORU.md |
 | PWA: manifest, service worker, çevrimdışı, iOS ana ekran ikonu, ekran açık kalma (Wake Lock) | ✅ (kod) |
 | 40 sn tanıtım videosu MP4 (dist/) | ✅ |
 | Birim testleri (9/9) | ✅ |
@@ -37,7 +39,8 @@ Türkiye pazarı için, iPhone'dan TikTok LIVE "mobil oyun" yayınıyla yayınla
 ```powershell
 npm run dev        # http://localhost:5173  ve  /admin.html
 npm test           # birim testleri
-npm run promo      # tanıtım videosunu yeniden üretir (ffmpeg gerekir)
+npm run promo      # 40 sn ilk tanıtım (ffmpeg gerekir)
+cd tools; node render-video.mjs promo30   # ayrıca: demo5 | prova10 | shots | onizleme
 npm run assets     # karakter dosyası, sprite ve ikonları yeniden üretir
 ```
 
@@ -57,7 +60,10 @@ tests/  docs/  dist/MOOD_WORLD_tanitim_40sn.mp4
 **Teknik karar:** İstek TypeScript + Vite + PixiJS öneriyordu. Bunun yerine **derleme gerektirmeyen ES modülleri + Canvas 2D** seçildi. Sebepler: (1) Bilgisayara bağımlılık yok, dosyalar herhangi bir statik HTTPS barındırıcıya olduğu gibi yüklenir. (2) Aynı çizim kodu Node'da birebir çalışır, tanıtım videosu bu sayede gerçek uygulamadan üretildi. (3) PixiJS'in WebGL ek yükü bu sade vektör stil için gereksiz. Tipler JSDoc ile belgelendi. İleride TS'ye geçiş mekaniktir.
 
 ## Belgeler
-- [Mobil kurulum](docs/MOBIL_KURULUM.md) · [TikTok bağlantı kılavuzu](docs/TIKTOK_BAGLANTI.md) · [Bilimsel araştırma raporu](docs/BILIMSEL_RAPOR.md)
+
+**Canlı adres:** https://ghaskokaya-a11y.github.io/mood-world/ · panel: `/admin.html`
+
+- **[Demo test raporu](docs/DEMO_RAPORU.md)** · [Mobil kurulum](docs/MOBIL_KURULUM.md) · [TikTok bağlantı kılavuzu](docs/TIKTOK_BAGLANTI.md) · [Bilimsel araştırma raporu](docs/BILIMSEL_RAPOR.md)
 - [Maliyet tablosu](docs/MALIYET.md) · [30 günlük pazarlama planı](docs/PAZARLAMA_30_GUN.md) · [Test sonuçları](docs/TEST_SONUCLARI.md)
 - [15 mod üretim planı](docs/MOD_URETIM_PLANI.md) · [Karakter](docs/KARAKTER.md)
 

@@ -2,6 +2,7 @@
 const S = {
   tr: {
     thanks: (u) => (u ? `Teşekkürler ${u}!` : 'Teşekkürler!'),
+    follow: (u) => (u ? `Hoş geldin ${u}!` : 'Hoş geldin!'),
     interact_kedi: (u) => `${u} kediyi sevdi`,
     interact_cay: (u) => `${u} çay koydu`,
     interact_kahve: (u) => `${u} kahve yaptı`,
@@ -15,6 +16,7 @@ const S = {
   },
   en: {
     thanks: (u) => (u ? `Thank you ${u}!` : 'Thank you!'),
+    follow: (u) => (u ? `Welcome ${u}!` : 'Welcome!'),
     interact_kedi: (u) => `${u} petted the cat`,
     interact_cay: (u) => `${u} poured tea`,
     interact_kahve: (u) => `${u} made coffee`,

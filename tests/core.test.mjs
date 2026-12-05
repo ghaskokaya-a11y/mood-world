@@ -97,3 +97,14 @@ test('60 dakikalık simülasyon: durum sınırlı kalır (sızıntı yok)', () =
   assert.ok(st.state.transients.length < 5 && st.state.toasts.length <= 3);
   assert.ok(Number.isFinite(st.state.env.rain) && Number.isFinite(st.state.cat.x));
 });
+
+test("beğeni ve takip tepkileri; beğeniler baloncuk spam'i üretmez", () => {
+  const st = createStage();
+  for (let i = 0; i < 50; i++) st.like({ source: 'test' });
+  assert.equal(st.state.likes, 50);
+  assert.ok(st.state.transients.filter((g) => g.kind === 'likes').length <= 1);
+  assert.equal(st.state.toasts.length, 0);
+  st.follow({ user: 'Çağrı_Şenol', source: 'test' });
+  assert.equal(st.state.toasts.at(-1).text, 'Hoş geldin Çağrı_Şenol!');
+  assert.equal(st.state.toasts.at(-1).test, true);
+});

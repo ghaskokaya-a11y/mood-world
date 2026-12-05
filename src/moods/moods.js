@@ -9,7 +9,17 @@ const BASE_ENV = {
 };
 const BASE_FACE = { eyeOpen: 1, smile: 0.1, brow: 0, lid: 0, tears: 0, lookX: 0, lookY: 0, tilt: 0, music: 0, breathAmt: 1, mouthOpen: 0 };
 const FX_KEYS = ['scribble', 'stars', 'clouds', 'fireflies', 'petals', 'wilted', 'hearts', 'leaves', 'birds', 'breath', 'doodles', 'notes', 'battery', 'sparkle'];
-const BASE_AUDIO = { rain: 0.6, wind: 0.15, clock: 0, purr: 0, city: 0.3, music: 0.35 };
+const BASE_AUDIO = { rain: 0.6, wind: 0.15, ocean: 0, fire: 0, night: 0, clock: 0, purr: 0, city: 0.3, music: 0.35, piano: 0, lofi: 0 };
+// Her modun kendine özgü ses karışımı (BASE_AUDIO + modun audio alanı + bu tablo)
+const AUDIO_MIX = {
+  dusunce: { night: 0.3, piano: 0.25 }, uyku: { night: 0.25 }, yalnizlik: { piano: 0.5 },
+  huzur: { fire: 0.55, lofi: 0.35, piano: 0.3 }, hayal: { piano: 0.45, ocean: 0.15 },
+  kaygi: { wind: 0.2 }, huzun: { piano: 0.55 }, ozlem: { piano: 0.5, night: 0.4, ocean: 0.25 },
+  motivasyon: { lofi: 0.6, piano: 0.35 }, yaraticilik: { lofi: 0.55, piano: 0.3 }, odak: { lofi: 0.4 },
+  ozsevgi: { piano: 0.4, fire: 0.3 }, ayrilik: { piano: 0.45 }, kabul: { ocean: 0.5, piano: 0.25 },
+  tukenmislik: {}, dinginlik: { ocean: 0.45, night: 0.3 }, tekbasina: { fire: 0.5, lofi: 0.3 },
+  degisim: { piano: 0.3 }, umut: { ocean: 0.3, piano: 0.45, lofi: 0.2 }, ozgurluk: { ocean: 0.55, piano: 0.35 },
+};
 
 function mood(def) {
   const fx = Object.fromEntries(FX_KEYS.map((k) => [k, 0]));
@@ -20,7 +30,7 @@ function mood(def) {
     env: { ...BASE_ENV, ...Object.fromEntries(Object.entries(def.env || {}).map(([k, v]) => [k, typeof v === 'string' ? C(v) : v])) },
     face: { ...BASE_FACE, ...(def.face || {}) },
     fx: { ...fx, ...(def.fx || {}) },
-    audio: { ...BASE_AUDIO, ...(def.audio || {}) },
+    audio: { ...BASE_AUDIO, ...(def.audio || {}), ...(AUDIO_MIX[def.id] || {}) },
   };
 }
 

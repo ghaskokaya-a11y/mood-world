@@ -1,7 +1,7 @@
 // Yönetim paneli: komut gönderir, yayın ekranından durum alır.
 import { MOODS } from '../moods/moods.js';
 import { GIFTS } from '../events/gifts.js';
-import { CHANNELS } from '../audio/audio.js';
+import { CHANNELS, CHANNEL_NAMES } from '../audio/audio.js';
 import { Transport } from './transport.js';
 
 const q = new URLSearchParams(location.search);
@@ -50,12 +50,16 @@ $('#voteEvery').onchange = (e) => send({ op: 'vote', action: 'interval', interva
 
 // ses
 $('#vol').oninput = (e) => send({ op: 'volume', v: Number(e.target.value) });
-const chNames = { rain: 'Yağmur', wind: 'Rüzgâr', clock: 'Saat', purr: 'Mırıltı', city: 'Şehir', music: 'Müzik', sfx: 'Efekt' };
+// kanal başına aç/kapat + seviye
 for (const ch of CHANNELS) {
-  const b = document.createElement('button'); b.className = 'small on'; b.textContent = chNames[ch]; b.dataset.ch = ch;
-  b.onclick = () => send({ op: 'audio', ch, on: !(last?.audioEnabled?.[ch] ?? true) });
-  $('#audioCh').append(b);
+  const box = document.createElement('div');
+  box.innerHTML = `<label><input type="checkbox" checked data-ch="${ch}"> ${CHANNEL_NAMES[ch]}</label><input type="range" min="0" max="1.5" step="0.05" value="1" data-vol="${ch}" aria-label="${CHANNEL_NAMES[ch]} seviyesi">`;
+  box.querySelector('[data-ch]').onchange = (e) => send({ op: 'audio', ch, on: e.target.checked });
+  box.querySelector('[data-vol]').onchange = (e) => send({ op: 'chvol', ch, v: Number(e.target.value) });
+  $('#audioCh').append(box);
 }
+$('#likeBtn').onclick = () => send({ op: 'like', count: 5 });
+$('#followBtn').onclick = () => send({ op: 'follow', user: $('#cUser').value || 'yeni_takipci' });
 $('#rain').onchange = (e) => send({ op: 'rain', v: Number(e.target.value) });
 
 // otomatik döngü
@@ -111,12 +115,13 @@ function render() {
   $('#autoToggle').textContent = 'Otomatik atmosfer döngüsü: ' + (last.auto?.on ? 'açık' : 'kapalı');
   $('#autoToggle').classList.toggle('on', !!last.auto?.on);
   $('#autoPool').textContent = 'Döngü: ' + (last.auto?.pool === 'all' ? 'tüm 20 mod' : 'ilk 5 mod');
-  document.querySelectorAll('#audioCh button').forEach((b) => b.classList.toggle('on', last.audioEnabled?.[b.dataset.ch] ?? true));
+  document.querySelectorAll('#audioCh [data-ch]').forEach((b) => { b.checked = last.audioEnabled?.[b.dataset.ch] ?? true; });
   $('#pauseBtn').textContent = last.paused ? '▶ YAYINA DÖN' : '⏸ ACİL DURDUR';
   const s = last.stats, bs = last.bus;
   $('#stats').innerHTML = [
     ['Mod', moodName[last.mood]], ['FPS', last.fps], ['Ses', last.audioStarted ? 'açık' : 'dokunuş bekliyor'],
     ['Süre', s.minutes + ' dk'], ['Oy (toplam)', s.votes], ['Farklı oy veren', s.uniqueVoters],
+    ['Beğeni (test)', s.likes], ['Takip (test)', s.follows],
     ['Yorum (test)', s.comments.test], ['Yorum (gerçek)', s.comments.real],
     ['Olay: manuel', bs.bySource.manual], ['Olay: test', bs.bySource.test], ['Olay: otomatik', bs.bySource.auto], ['Olay: gerçek', bs.bySource.real],
     ['Tekrar engellenen', bs.duplicate], ['Reddedilen', bs.rejected],

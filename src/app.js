@@ -83,6 +83,10 @@ bus.on('COMMENT_RECEIVED', (e) => {
     bus.emit(makeEvent('CAT_INTERACTION', { what: cmd.what, user }, e.source));
   }
 });
+bus.on('LIKE_RECEIVED', (e) => { stage.like({ source: e.source }); stats.like?.(e.source); likeSfx(); });
+bus.on('FOLLOW_RECEIVED', (e) => { stage.follow({ user: e.payload.user, source: e.source }); stats.follow?.(e.source); audio.sfx('follow'); });
+let lastLikeSfx = 0;
+function likeSfx() { const n = performance.now(); if (n - lastLikeSfx > 1500) { lastLikeSfx = n; audio.sfx('like'); } } // ses spam'i yok
 bus.on('VOTE_RECEIVED', (e) => { if (voting.vote(e.payload.user, e.payload.option)) { stats.vote(e.payload.user); } });
 
 /* ---------- Oylama ---------- */
@@ -117,6 +121,9 @@ transport.onMessage((msg) => {
       else if (c.action === 'interval') { voting.interval = c.interval; voting.untilNext = Math.min(voting.untilNext, c.interval); }
       break;
     case 'audio': audio.setEnabled(c.ch, c.on); break;
+    case 'chvol': audio.setVolume(c.ch, c.v); break;
+    case 'like': for (let i = 0; i < c.count; i++) bus.emit(makeEvent('LIKE_RECEIVED', {}, 'test')); break;
+    case 'follow': bus.emit(makeEvent('FOLLOW_RECEIVED', { user: c.user }, 'test')); break;
     case 'volume': audio.setMaster(c.v); break;
     case 'rain': stage.state.overrides.rain = { v: c.v, until: stage.state.t + 3600 }; break;
     case 'pause': stage.setPaused(c.on); if (c.on) audio.setMaster(0); else audio.setMaster(audio.master || 0.8); break;
@@ -135,7 +142,7 @@ function sendStatus() {
   transport.send({
     kind: 'status', mood: stage.state.moodId, fps: Math.round(fpsAvg), paused: stage.state.paused,
     vote: voting.view(), voteEnabled: voting.enabled, nextVote: Math.round(voting.untilNext), auto,
-    audioStarted: audio.started, audioEnabled: audio.enabled, connection: transport.status,
+    audioStarted: audio.started, audioEnabled: audio.enabled, audioVolume: audio.volume, likes: stage.state.likes, connection: transport.status,
     realConnector: 'yok (yetkili TikTok olay erişimi bulunmuyor)', bus: bus.stats, stats: stats.summary(),
     errors: [...errors.slice(-10), ...bus.log.slice(-10).map((l) => ({ ts: l.ts, m: l.msg }))],
   });

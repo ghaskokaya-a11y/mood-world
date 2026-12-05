@@ -31,3 +31,16 @@ iPhone Safari açılışı · PWA ana ekrana ekleme · gerçek pil tüketimi · 
 6. **TikTok (yalnızca hazır olduğunuzda, kendiniz başlatın):** + › LIVE › Mobile Gaming › ekran kaydı izni → MOOD WORLD'e dön → izleyici tarafı için ikinci bir telefondan yayına bakın: görüntü ve **ses** geliyor mu?
 7. **Panel görünürlüğü:** Yayın açıkken panele geçin → ikinci telefondan görünüyor mu? (Beklenen: evet, tüm ekran yayınlanır. Bu yüzden yayında otomatik döngü veya ikinci cihaz kullanın.)
 8. **Bağlantı kopması:** Wi-Fi'yi kapat-aç → sahne çalışmaya devam ediyor mu? (Uygulama çevrimdışı çalışır, yalnızca röle bağlantısı etkilenir.)
+
+## Performans ve dayanıklılık (5 Aralık 2026, masaüstü Chromium)
+| Ölçüm | Sonuç |
+|---|---|
+| Kare maliyeti (update + render, 6 mod + hediye + beğeni yükü) | medyan **5,0 ms**, p95 6,6 ms, en kötü 8,3 ms. 33 ms bütçenin ≈%15'i |
+| Ölçülen kare hızı | 26,9 FPS. Aynı anda arka planda 10 dk video render'ı CPU'yu kullanıyordu, hedef 30 FPS |
+| JS bellek | 3–5 MB. Mod değişimlerinde büyümedi. 60 dk simülasyon testinde efekt listeleri sınırlı kaldı |
+| Kanvas | önizleme panelinde 474×843 (DPR sınırı 1,5). iPhone'da tam ekran çözünürlük daha yüksek olur |
+| GPU | Tarayıcıdan ölçülemiyor. Canvas 2D, WebGL yok |
+| Bağlantı kopması | Sunucu kapatıldı → sayfa service worker önbelleğinden açıldı, animasyon ve ses devam etti. Bağlantı gelince network-first güncel dosyayı alır |
+| Video render (Node) | 1080×1920 30 FPS, aynı sahne kodu. 5 dk video ≈20 dk'da üretildi |
+
+**Sınır:** Bunlar masaüstü değerleri. iPhone'da CPU, ısınma ve pil tüketimi **ölçülmedi**. İlk canlı denemeden önce telefonda 30 dk'lık bir kapalı prova önerilir (docs/MOBIL_KURULUM.md).

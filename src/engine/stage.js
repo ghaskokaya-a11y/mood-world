@@ -24,7 +24,7 @@ export function createStage(opts = {}) {
     transients: [], toasts: [], overrides: {},
     vote: null, paused: false, pauseA: 0,
     ui: { show: true, topPad: opts.topPad ?? 150, hints: true, logo: true, subtitle: null },
-    rainBoost: 0, fps: 0,
+    rainBoost: 0, fps: 0, camera: { zoom: 1, x: W / 2, y: H / 2 }, likes: 0,
   };
   applyCatTarget(s, first, 0);
   return {
@@ -33,6 +33,8 @@ export function createStage(opts = {}) {
     gift: (type, meta) => triggerGift(s, type, meta),
     interact: (kind, meta) => interact(s, kind, meta),
     toast: (text, meta) => pushToast(s, text, meta),
+    like: (meta) => like(s, meta),
+    follow: (meta) => follow(s, meta),
     setVote: (v) => { s.vote = v; },
     setPaused: (p) => { s.paused = p; },
     update: (dt) => update(s, dt),
@@ -91,6 +93,21 @@ function interact(s, kind, meta = {}) {
   return true;
 }
 
+/** Beğeni: sağ alttan süzülen küçük kalpler. Her beğeniye tek tek baloncuk çıkmaz (spam yok). */
+function like(s, meta = {}) {
+  s.likes++;
+  if (!s.transients.some((g) => g.kind === 'likes' && s.t - g.start < 1.5)) s.transients.push({ kind: 'likes', start: s.t, dur: 4 });
+  s.overrides.smile = { v: 1, until: s.t + 1.5 };
+  return true;
+}
+/** Takip: karşılama baloncuğu + pencerede parıltı + kedi selam verir. */
+function follow(s, meta = {}) {
+  s.transients.push({ kind: 'follow', start: s.t, dur: 4 });
+  s.cat.heart = 1; s.overrides.thanks = { v: 1, until: s.t + 2.2 };
+  pushToast(s, T(s.lang, 'follow', meta.user), meta);
+  return true;
+}
+
 function pushToast(s, text, meta = {}) {
   s.toasts.push({ text, start: s.t, test: meta.source === 'test', manual: meta.source === 'manual' });
   if (s.toasts.length > 3) s.toasts.shift();
@@ -126,7 +143,13 @@ function update(s, dt) {
   s.toasts = s.toasts.filter((g) => s.t - g.start < 5);
 
   // kedi
-  const want = ov(s, 'cat', null) || (s.t >= s.catDelayUntil ? s.catPending : null);
+  let want = ov(s, 'cat', null) || (s.t >= s.catDelayUntil ? s.catPending : null);
+  // Kedi uyuyorsa ara sıra uyanır, yere iner, gezinir ve geri döner (70 sn döngü)
+  if (want && !s.overrides.cat && want.want === 'sleep') {
+    const c = (s.t - s.moodStart) % 70;
+    if (c > 40 && c < 50) want = { want: 'sit', x: 880, y: 1660, purr: 0 };
+    else if (c >= 50 && c < 58) want = { want: 'sit', x: 300, y: 1690, purr: 0 };
+  }
   if (want) { s.cat.tx = want.x; s.cat.ty = want.y; s.cat.want = want.want; s.cat.purr = approach(s.cat.purr, want.purr || 0, 2, dt); }
   updateCat(s.cat, dt, s.t);
   s.clock = clockText(s);
@@ -150,6 +173,7 @@ function characterParams(s, moodId) {
   p.blink = bc < 0.14 ? Math.sin((bc / 0.14) * Math.PI) : 0;
   p.hold = ov(s, 'hold', p.hold);
   if ((p.hold === 'tea' || p.hold === 'coffee') && m.hold !== p.hold) { const c = s.t % 4; p.sip = c > 1.5 && c < 3.5 ? Math.sin(((c - 1.5) / 2) * Math.PI) : 0; }
+  if (ov(s, 'smile', 0)) p.smile = Math.max(p.smile, 0.6);
   if (ov(s, 'thanks', 0)) { p.smile = Math.max(p.smile, 0.9); p.eyeOpen = Math.max(p.eyeOpen, 0.9); p.lid = 0; p.tears = 0; p.brow = 0; if (p.hold === 'none') p.hold = 'wave'; }
   return p;
 }
@@ -161,6 +185,9 @@ function render(s, ctx) {
   ctx.save();
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   // 1) oda (sahne biraz aşağı kaydırılır; üst bölge TikTok arayüzüne ve yazılara kalır)
+  const cam = s.camera;
+  ctx.save();
+  if (cam.zoom !== 1) { ctx.translate(W / 2, H / 2); ctx.scale(cam.zoom, cam.zoom); ctx.translate(-cam.x, -cam.y); }
   ctx.save(); ctx.translate(0, SHIFT);
   Room.drawWall(ctx, env);
   Room.drawFloorDecor(ctx, env);
@@ -179,6 +206,7 @@ function render(s, ctx) {
     if (alpha <= 0.01) return;
     ctx.save(); ctx.globalAlpha *= alpha;
     const pos = POS[pose];
+    if (pose !== 'lie') Room.softShadow(ctx, pos.x, pos.y + 300, 190, 34, 0.35 * (1 - (params.float || 0) / -80));
     POSES[pose](ctx, pos.x, pos.y + (params.float || 0), params);
     ctx.restore();
   };
@@ -190,6 +218,7 @@ function render(s, ctx) {
   Room.drawBlanket(ctx, env, s.lying, p.toss || 0);
   if (s.poseOld && s.poseOld !== 'lie' && fadeOut > 0.01) drawPose(s.poseOld, fadeOut, oldP);
   if (s.pose !== 'lie') drawPose(s.pose, fadeIn, p);
+  Room.softShadow(ctx, s.cat.x + 5, s.cat.y + 4, s.cat.pose === 'sleep' ? 95 : 70, 16, 0.35);
   drawCat(ctx, s.cat, s.t);
   if (s.cat.heart > 0.02) FX.heart(ctx, s.cat.x, s.cat.y - 230 - (1 - s.cat.heart) * 80, 18);
 
@@ -221,8 +250,11 @@ function render(s, ctx) {
     else if (g.kind === 'galaxy') FX.giftGalaxy(ctx, s.t, pr);
     else if (g.kind === 'hearts') FX.giftHearts(ctx, s.t, pr, head.x, head.y + 120);
     else if (g.kind === 'coffee') FX.giftCoffeeSwirl(ctx, s.t, pr, head.x, head.y + 60);
+    else if (g.kind === 'likes') FX.likeHearts(ctx, s.t, pr);
+    else if (g.kind === 'follow') FX.followSparkle(ctx, s.t, pr);
   }
 
+  ctx.restore();
   ctx.restore();
   // 6) atmosfer
   Room.drawAtmosphere(ctx, env);
@@ -277,7 +309,9 @@ function drawUI(ctx, s, m) {
   ctx.globalAlpha = 1;
   // oylama
   if (s.vote) drawVote(ctx, s, top + 290);
-  else if (s.ui.hints) {
+  else if (s.ui.hints && !s.toasts.length) {
+    // TikTok'un alt yorum akışıyla çakışmasın diye ipucu üstte, sözün altında durur
+    const hy = top + 300;
     const hints = T(s.lang, 'hints');
     const idx = Math.floor(s.t / 8) % hints.length;
     const ha = Math.sin(((s.t % 8) / 8) * Math.PI);
@@ -285,8 +319,8 @@ function drawUI(ctx, s, m) {
     ctx.font = '600 32px "Trebuchet MS", "Segoe UI", sans-serif';
     ctx.fillStyle = 'rgba(12,14,40,0.55)';
     const hw = ctx.measureText(hints[idx]).width + 50;
-    roundRect(ctx, W / 2 - hw / 2, H - 330, hw, 56, 28); ctx.fill();
-    ctx.fillStyle = '#e9e4ff'; ctx.fillText(hints[idx], W / 2, H - 302);
+    roundRect(ctx, W / 2 - hw / 2, hy - 28, hw, 56, 28); ctx.fill();
+    ctx.fillStyle = '#e9e4ff'; ctx.fillText(hints[idx], W / 2, hy);
     ctx.globalAlpha = 1;
   }
   // teşekkür / bildirim baloncukları

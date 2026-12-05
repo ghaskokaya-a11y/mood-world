@@ -240,6 +240,7 @@ export function drawNightstand(ctx, env) {
     lg.addColorStop(1, 'rgba(255,170,90,0)');
     ctx.fillStyle = lg; ctx.fillRect(s.x - 500, s.y - 640, 1100, 1100);
   }
+  softShadow(ctx, s.x + s.w / 2, s.y + s.h + 6, s.w * 0.7, 26, 0.5);
   ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.lineJoin = 'round';
   ctx.fillStyle = '#2b2a4a';
   roundRect(ctx, s.x, s.y, s.w, s.h, 12); ctx.fill(); ctx.stroke();
@@ -332,6 +333,7 @@ export function drawSillItems(ctx, env, holding) {
 /* ---------- 6. Yatak ---------- */
 export function drawBedBase(ctx, env) {
   const b = LAYOUT.bed;
+  softShadow(ctx, b.x + b.w / 2, b.y + 300, b.w * 0.62, 40, 0.5);
   ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.lineJoin = 'round';
   // başlık
   ctx.fillStyle = '#2a2448';
@@ -410,6 +412,15 @@ export function drawFloorDecor(ctx, env) {
   [['#2f6b5c', 150], ['#5a50c4', 130], ['#b5401f', 140]].forEach(([c, w], i) => {
     ctx.fillStyle = c; roundRect(ctx, bx + i * 6, by - (i + 1) * 34, w, 34, 6); ctx.fill(); ctx.stroke();
   });
+}
+
+/** Doğal, yumuşak temas gölgesi (radyal degrade). */
+export function softShadow(ctx, x, y, rx, ry, a = 0.35) {
+  if (a <= 0.01) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
+  const g = ctx.createRadialGradient(0, 0, rx * 0.2, 0, 0, rx);
+  g.addColorStop(0, `rgba(5,4,20,${a})`); g.addColorStop(1, 'rgba(5,4,20,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, TAU); ctx.fill(); ctx.restore();
 }
 
 /* ---------- 7. Atmosfer kaplaması ---------- */
