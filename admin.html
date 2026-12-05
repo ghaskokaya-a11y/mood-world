@@ -59,9 +59,28 @@
   </section>
 
   <section>
-    <h2>Ruh hali (20)</h2>
+    <h2>Ruh hali (30)</h2>
     <div id="moods" class="moods"></div>
-    <p class="note">Mor kenarlı ilk 5 mod tam sahnelidir; 6–20 aynı altyapıyla çalışır.</p>
+    <p class="note">Mor kenarlı ilk 5 mod tam sahnelidir; 6–30 aynı altyapıyla çalışır.</p>
+  </section>
+
+  <section id="phoneUrl" hidden>
+    <h2>📱 iPhone'da açılacak adres (aynı Wi-Fi)</h2>
+    <pre><code></code></pre>
+    <p class="note">iPhone'da <b>Safari</b>'ye yazın → sahneye dokunun (ses başlar) → adres çubuğundaki <b>aA › Araç Çubuğunu Gizle</b>. Anahtar ilk açılıştan sonra adres çubuğundan silinir ve Safari'de saklanır; sayfa yenilense de bağlantı sürer.</p>
+  </section>
+
+  <section class="live">
+    <h2>Canlı yayın tepkileri <span class="tag">TEST etiketi yok</span></h2>
+    <p class="note">TikTok'ta <b>gerçek</b> bir yorum, beğeni veya takip gördüğünüzde buradan tetikleyin. TikTok olayları otomatik gelmez (resmî erişim yok); bu butonlar sizin elle verdiğiniz tepkidir ve kayıtlarda <b>manuel</b> olarak sayılır.</p>
+    <div class="row">
+      <button data-live-int="kedi">🐱 !kedi</button><button data-live-int="cay">🍵 !cay</button><button data-live-int="kahve">☕ !kahve</button><button data-live-int="yagmur">🌧 !yagmur</button>
+      <button id="liveLike">❤ Beğeni yağmuru</button>
+    </div>
+    <div class="row">
+      <input id="liveUser" type="text" placeholder="Yeni takipçinin adı" maxlength="24">
+      <button id="liveFollow">➕ Hoş geldin</button>
+    </div>
   </section>
 
   <section>
@@ -90,7 +109,7 @@
   </section>
 
   <section>
-    <h2>Etkileşim & yorum testi</h2>
+    <h2>Test / simülasyon <span class="tag">yayında kullanmayın</span></h2>
     <div class="row">
       <button data-int="kedi">🐱 Kedi</button><button data-int="cay">🍵 Çay</button><button data-int="kahve">☕ Kahve</button><button data-int="yagmur">🌧 Yağmur</button>
     </div>

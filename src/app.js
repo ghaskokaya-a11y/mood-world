@@ -5,7 +5,7 @@ import { MOODS, MOOD_BY_ID, CORE_MOODS } from './moods/moods.js';
 import { AudioEngine } from './audio/audio.js';
 import { EventBus, makeEvent } from './events/bus.js';
 import { Voting, parseComment } from './voting/voting.js';
-import { Transport } from './admin/transport.js';
+import { Transport, resolveRelay } from './admin/transport.js';
 import { validateCommand } from './security/commands.js';
 import { SessionStats } from './analytics/session.js';
 import { drivePromo, drawPromoOverlay, PROMO_LEN } from './moods/promo.js';
@@ -27,7 +27,7 @@ const stage = createStage({ mood: MOOD_BY_ID[q.get('mood')] ? q.get('mood') : 'd
 const audio = new AudioEngine();
 const stats = new SessionStats();
 const bus = new EventBus(); // verifyReal yok → 'real' olaylar reddedilir (yetkili bağlayıcı yok)
-const transport = new Transport({ role: PREVIEW ? 'preview' : 'stage', relay: q.get('relay'), key: q.get('key') || '' });
+const transport = new Transport({ role: PREVIEW ? 'preview' : 'stage', ...resolveRelay(q) });
 let auto = { on: !PREVIEW && q.get('auto') !== '0', minutes: 6, pool: 'core', left: 6 * 60 };
 const cooldowns = {};
 const errors = [];
@@ -35,10 +35,15 @@ const errors = [];
 stats.mood(stage.state.moodId);
 
 /* ---------- Boyutlandırma (9:16, letterbox) ---------- */
+// Uzun telefon ekranlarında (iPhone 19,5:9) siyah şerit yerine sahne dikeyde uzatılır:
+// 1080×1920 kompozisyon ortada kalır, üst/alt boşluğu duvar ve zemin doldurur.
+const LETTERBOX = q.has('letterbox');
 function resize() {
   const vw = innerWidth, vh = innerHeight;
-  const scale = Math.min(vw / W, vh / H);
-  const cssW = Math.round(W * scale), cssH = Math.round(H * scale);
+  const fill = !LETTERBOX && !PROMO && vh / vw > H / W + 0.01;
+  const scale = fill ? vw / W : Math.min(vw / W, vh / H);
+  const cssW = Math.round(W * scale), cssH = fill ? vh : Math.round(H * scale);
+  canvas._oy = fill ? (vh / scale - H) / 2 : 0;
   const dpr = Math.min(devicePixelRatio || 1, DPR_CAP);
   canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px';
   canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
@@ -125,8 +130,8 @@ transport.onMessage((msg) => {
       break;
     case 'audio': audio.setEnabled(c.ch, c.on); break;
     case 'chvol': audio.setVolume(c.ch, c.v); break;
-    case 'like': for (let i = 0; i < c.count; i++) bus.emit(makeEvent('LIKE_RECEIVED', {}, 'test')); break;
-    case 'follow': bus.emit(makeEvent('FOLLOW_RECEIVED', { user: c.user }, 'test')); break;
+    case 'like': for (let i = 0; i < c.count; i++) bus.emit(makeEvent('LIKE_RECEIVED', {}, c.source)); break;
+    case 'follow': bus.emit(makeEvent('FOLLOW_RECEIVED', { user: c.user }, c.source)); break;
     case 'volume': audio.setMaster(c.v); break;
     case 'rain': stage.state.overrides.rain = { v: c.v, until: stage.state.t + 3600 }; break;
     case 'pause': stage.setPaused(c.on); if (c.on) audio.setMaster(0); else audio.setMaster(audio.master || 0.8); break;
@@ -216,7 +221,7 @@ function frame(now) {
   }
   stage.update(step);
   const k = canvas._k;
-  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.setTransform(k, 0, 0, k, 0, (canvas._oy || 0) * k);
   stage.render(ctx);
   if (PROMO && promoStart != null) drawPromoOverlay(ctx, (now - promoStart) / 1000);
 }

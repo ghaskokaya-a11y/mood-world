@@ -16,12 +16,12 @@ export function drawWall(ctx, env) {
   g.addColorStop(0, rgb(env.wallTop));
   g.addColorStop(1, rgb(env.wallBot));
   ctx.fillStyle = g;
-  ctx.fillRect(0, -300, W, LAYOUT.floorY + 300);
+  ctx.fillRect(0, -700, W, LAYOUT.floorY + 700);
   const f = ctx.createLinearGradient(0, LAYOUT.floorY, 0, H);
   f.addColorStop(0, rgb(env.floor));
   f.addColorStop(1, rgb(mixRgb(env.floor, [0, 0, 0], 0.45)));
   ctx.fillStyle = f;
-  ctx.fillRect(0, LAYOUT.floorY, W, H - LAYOUT.floorY);
+  ctx.fillRect(0, LAYOUT.floorY, W, H - LAYOUT.floorY + 600);
   // süpürgelik
   ctx.strokeStyle = 'rgba(0,0,0,0.35)';
   ctx.lineWidth = 6;
@@ -443,11 +443,11 @@ export function softShadow(ctx, x, y, rx, ry, a = 0.35) {
 
 /* ---------- 7. Atmosfer kaplaması ---------- */
 export function drawAtmosphere(ctx, env) {
-  if (env.tintA > 0.01) { ctx.fillStyle = rgb(env.tint, env.tintA); ctx.fillRect(0, 0, W, H); }
+  if (env.tintA > 0.01) { ctx.fillStyle = rgb(env.tint, env.tintA); ctx.fillRect(0, -600, W, H + 1200); }
   const v = env.vignette;
   if (v > 0.01) {
     const g = ctx.createRadialGradient(W / 2, H * 0.48, H * 0.25, W / 2, H * 0.5, H * 0.75);
     g.addColorStop(0, 'rgba(0,0,10,0)'); g.addColorStop(1, `rgba(0,0,12,${v})`);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = g; ctx.fillRect(0, -600, W, H + 1200);
   }
 }

@@ -1,5 +1,6 @@
 # TikTok bağlantı kılavuzu
 
+> **iPhone yayını + bilgisayardan yönetim:** [IPHONE_YAYIN.md](IPHONE_YAYIN.md) · `telefon-yayini.cmd`
 > **Bilgisayardan yayın (LIVE Studio):** [LIVE_STUDIO_KURULUM.md](LIVE_STUDIO_KURULUM.md) · `yayin-penceresi.cmd`
 
 ## Gerçek durum (Aralık 2026 itibarıyla araştırma)

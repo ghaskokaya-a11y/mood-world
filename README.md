@@ -63,7 +63,7 @@ tests/  docs/  dist/MOOD_WORLD_tanitim_40sn.mp4
 
 **Canlı adres:** https://ghaskokaya-a11y.github.io/mood-world/ · panel: `/admin.html`
 
-- **[Bilgisayardan TikTok LIVE Studio yayını](docs/LIVE_STUDIO_KURULUM.md)** · **[Bilimsel dayanak + 30 mod tablosu](docs/BILIMSEL_RAPOR.md)** · **[Demo test raporu](docs/DEMO_RAPORU.md)** · [Mobil kurulum](docs/MOBIL_KURULUM.md) · [TikTok bağlantı kılavuzu](docs/TIKTOK_BAGLANTI.md) · [Bilimsel araştırma raporu](docs/BILIMSEL_RAPOR.md)
+- **[iPhone ile yayın + bilgisayardan yönetim](docs/IPHONE_YAYIN.md)** (`telefon-yayini.cmd`) · **[Bilgisayardan TikTok LIVE Studio yayını](docs/LIVE_STUDIO_KURULUM.md)** · **[Bilimsel dayanak + 30 mod tablosu](docs/BILIMSEL_RAPOR.md)** · **[Demo test raporu](docs/DEMO_RAPORU.md)** · [Mobil kurulum](docs/MOBIL_KURULUM.md) · [TikTok bağlantı kılavuzu](docs/TIKTOK_BAGLANTI.md) · [Bilimsel araştırma raporu](docs/BILIMSEL_RAPOR.md)
 - [Maliyet tablosu](docs/MALIYET.md) · [30 günlük pazarlama planı](docs/PAZARLAMA_30_GUN.md) · [Test sonuçları](docs/TEST_SONUCLARI.md)
 - [15 mod üretim planı](docs/MOD_URETIM_PLANI.md) · [Karakter](docs/KARAKTER.md)
 

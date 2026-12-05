@@ -377,7 +377,7 @@ function drawVote(ctx, s, y) {
 
 function drawPause(ctx, s) {
   ctx.globalAlpha = s.pauseA;
-  ctx.fillStyle = '#0b0d26'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#0b0d26'; ctx.fillRect(0, -600, W, H + 1200);
   ctx.fillStyle = '#f3dfa0'; ctx.font = '800 64px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('MOOD WORLD', W / 2, H / 2 - 40);
   ctx.fillStyle = '#d9d4ff'; ctx.font = '600 40px "Trebuchet MS", "Segoe UI", sans-serif';

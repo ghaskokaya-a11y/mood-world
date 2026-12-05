@@ -8,6 +8,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
+import { networkInterfaces } from 'node:os';
 
 const ROOT = resolve(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const PORT = Number(process.env.PORT) || 8787;
@@ -17,6 +18,10 @@ if (KEY.length < 12) { console.error('MOOD_KEY ortam değişkeni en az 12 karakt
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json',
   '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4', '.md': 'text/plain; charset=utf-8' };
 const clients = new Set();
+// Yalnızca ev ağı adresleri (sanal adaptörler: VirtualBox/WSL/Hyper-V genelde 172.x/192.168.56.x)
+const lanIps = () => Object.entries(networkInterfaces())
+  .filter(([n]) => !/vEthernet|VirtualBox|VMware|WSL|Loopback/i.test(n))
+  .flatMap(([, l]) => l).filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
 const hits = new Map(); // basit hız sınırı: IP başına dakikada 600 komut
 
 function keyOk(k) {
@@ -38,8 +43,18 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
     res.write('retry: 2000\n\n');
     clients.add(res);
-    const ka = setInterval(() => res.write(': ka\n\n'), 20000);
-    req.on('close', () => { clearInterval(ka); clients.delete(res); });
+    // kalp atışı: istemci 30 sn sinyal alamazsa kendini yeniden bağlar
+    const hb = () => res.write('data: {"kind":"hb"}\n\n');
+    hb(); const ka = setInterval(hb, 10000);
+    const who = req.socket.remoteAddress, now = () => new Date().toLocaleTimeString('tr-TR');
+    console.log(`[${now()}] bağlandı: ${who} (toplam ${clients.size})`);
+    req.on('close', () => { clearInterval(ka); clients.delete(res); console.log(`[${now()}] ayrıldı: ${who} (toplam ${clients.size})`); });
+    return;
+  }
+  if (url.pathname === '/info') { // panelin iPhone adresini gösterebilmesi için (anahtar gerekir)
+    if (!keyOk(req.headers['x-mood-key'])) { res.writeHead(401).end(); return; }
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify({ port: PORT, ips: lanIps(), clients: clients.size }));
     return;
   }
   if (url.pathname === '/cmd' && req.method === 'POST') {
@@ -58,11 +73,16 @@ const server = http.createServer(async (req, res) => {
   let p = decodeURIComponent(url.pathname);
   if (p === '/') p = '/index.html';
   const file = normalize(join(ROOT, p));
-  if (!file.startsWith(ROOT) || /[\/](node_modules|server|tools|\.env)/.test(file.slice(ROOT.length))) { res.writeHead(404).end(); return; }
+  if (!file.startsWith(ROOT) || /[\\/](node_modules|server|tools|dist|\.)/i.test(file.slice(ROOT.length))) { res.writeHead(404).end(); return; }
   try {
     const data = await readFile(file);
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache' });
     res.end(data);
   } catch { res.writeHead(404).end('bulunamadı'); }
 });
-server.listen(PORT, () => console.log(`MOOD WORLD röle: http://localhost:${PORT}  (istemci: ${clients.size})`));
+server.listen(PORT, process.env.HOST || '0.0.0.0', () => {
+  const ips = lanIps();
+  console.log("MOOD WORLD röle çalışıyor. TikTok'a bağlanmaz; yalnızca sizin cihazlarınız arasında komut taşır.");
+  console.log(`  Bilgisayar paneli   : http://localhost:${PORT}/admin.html?relay=self&key=${KEY}`);
+  for (const ip of ips) console.log(`  iPhone (aynı Wi-Fi): http://${ip}:${PORT}/?relay=self&key=${KEY}`);
+});

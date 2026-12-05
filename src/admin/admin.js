@@ -2,10 +2,10 @@
 import { MOODS } from '../moods/moods.js';
 import { GIFTS } from '../events/gifts.js';
 import { CHANNELS, CHANNEL_NAMES } from '../audio/audio.js';
-import { Transport } from './transport.js';
+import { Transport, resolveRelay } from './transport.js';
 
 const q = new URLSearchParams(location.search);
-const relay = q.get('relay'), key = q.get('key') || '';
+const { relay, key } = resolveRelay(q);
 const transport = new Transport({ role: 'admin', relay, key });
 const $ = (s) => document.querySelector(s);
 const send = (cmd) => transport.send({ kind: 'cmd', cmd });
@@ -58,8 +58,13 @@ for (const ch of CHANNELS) {
   box.querySelector('[data-vol]').onchange = (e) => send({ op: 'chvol', ch, v: Number(e.target.value) });
   $('#audioCh').append(box);
 }
-$('#likeBtn').onclick = () => send({ op: 'like', count: 5 });
-$('#followBtn').onclick = () => send({ op: 'follow', user: $('#cUser').value || 'yeni_takipci' });
+$('#likeBtn').onclick = () => send({ op: 'like', count: 5, source: 'test' });
+$('#followBtn').onclick = () => send({ op: 'follow', user: $('#cUser').value || 'yeni_takipci', source: 'test' });
+// canlı yayın: yayıncının gördüğü gerçek olaya elle tepki (TEST etiketi yok)
+$('#liveLike').onclick = () => send({ op: 'like', count: 5, source: 'manual' });
+$('#liveFollow').onclick = () => { send({ op: 'follow', user: $('#liveUser').value, source: 'manual' }); $('#liveUser').value = ''; };
+$('#liveUser').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#liveFollow').click(); });
+document.querySelectorAll('[data-live-int]').forEach((b) => (b.onclick = () => send({ op: 'interact', what: b.dataset.liveInt })));
 $('#rain').onchange = (e) => send({ op: 'rain', v: Number(e.target.value) });
 
 // otomatik döngü
@@ -99,11 +104,21 @@ transport.onStatus = () => render();
 setInterval(() => { if (Date.now() - lastAt > 3000) render(); }, 1000);
 send({ op: 'ping' });
 
+// Röleyle açıldıysa: iPhone'a yazılacak adresi göster
+if (relay) {
+  fetch(`${relay}/info`, { headers: { 'x-mood-key': key } }).then((r) => r.json()).then((i) => {
+    const el = $('#phoneUrl'); if (!el || !i.ips?.length) return;
+    el.hidden = false;
+    el.querySelector('code').textContent = i.ips.map((ip) => `http://${ip}:${i.port}/?relay=self&key=${key}`).join('\n');
+  }).catch(() => {});
+}
+
 function render() {
   const alive = last && Date.now() - lastAt < 3000;
   const conn = $('#conn');
   conn.className = 'pill ' + (alive ? 'ok' : 'bad');
-  conn.textContent = alive ? `yayın ekranı bağlı · ${relay ? 'röle' : 'aynı cihaz'}` : 'yayın ekranı bulunamadı';
+  const link = relay ? (transport.status === 'relay-connected' ? 'Wi-Fi rölesi bağlı' : 'röle: yeniden bağlanıyor…') : 'aynı cihaz';
+  conn.textContent = alive ? `yayın ekranı bağlı · ${link}${last?.connection === 'relay-connected' || !relay ? '' : ' · ekran yeniden bağlanıyor'}` : `yayın ekranı bulunamadı · ${link}`;
   if (!last) return;
   document.querySelectorAll('#moods button').forEach((b) => b.classList.toggle('on', b.dataset.id === last.mood));
   $('#voteToggle').textContent = 'Otomatik oylama: ' + (last.voteEnabled ? 'açık' : 'kapalı');
@@ -121,7 +136,7 @@ function render() {
   $('#stats').innerHTML = [
     ['Mod', moodName[last.mood]], ['FPS', last.fps], ['Ses', last.audioStarted ? 'açık' : 'dokunuş bekliyor'],
     ['Süre', s.minutes + ' dk'], ['Oy (toplam)', s.votes], ['Farklı oy veren', s.uniqueVoters],
-    ['Beğeni (test)', s.likes], ['Takip (test)', s.follows],
+    ['Beğeni (panel+test)', s.likes], ['Takip (panel+test)', s.follows],
     ['Yorum (test)', s.comments.test], ['Yorum (gerçek)', s.comments.real],
     ['Olay: manuel', bs.bySource.manual], ['Olay: test', bs.bySource.test], ['Olay: otomatik', bs.bySource.auto], ['Olay: gerçek', bs.bySource.real],
     ['Tekrar engellenen', bs.duplicate], ['Reddedilen', bs.rejected],

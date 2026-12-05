@@ -108,3 +108,10 @@ test("beğeni ve takip tepkileri; beğeniler baloncuk spam'i üretmez", () => {
   assert.equal(st.state.toasts.at(-1).text, 'Hoş geldin Çağrı_Şenol!');
   assert.equal(st.state.toasts.at(-1).test, true);
 });
+
+test('canlı yayın tepkileri: beğeni/takip yalnızca manual veya test kaynağı alır', async () => {
+  const { validateCommand } = await import('../src/security/commands.js');
+  assert.equal(validateCommand({ op: 'follow', user: 'Şükrü_Çağlayan', source: 'manual' }).source, 'manual');
+  assert.equal(validateCommand({ op: 'follow', user: 'x', source: 'real' }).source, 'test'); // "gerçek" taklit edilemez
+  assert.equal(validateCommand({ op: 'like', count: 99, source: 'manual' }).count, 20);
+});

@@ -173,7 +173,7 @@ export function dreamWorld(ctx, t, a) {
   ctx.save(); ctx.globalAlpha *= a;
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#120a3a'); g.addColorStop(0.5, '#3a1f6e'); g.addColorStop(1, '#7a4a9a');
-  ctx.fillStyle = g; ctx.globalAlpha = a * 0.88; ctx.fillRect(0, -300, W, H + 300);
+  ctx.fillStyle = g; ctx.globalAlpha = a * 0.88; ctx.fillRect(0, -700, W, H + 1300);
   ctx.globalAlpha = a;
   // gezegen
   ctx.fillStyle = '#f0b6d8'; ctx.beginPath(); ctx.arc(820, 380, 90, 0, TAU); ctx.fill();
