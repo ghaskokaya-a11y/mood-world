@@ -2,7 +2,7 @@
 
 > Not: Türkiye'ye özel güncel TikTok kullanım istatistiklerini bu oturumda doğrulamadım. Plan **ölç-öğren** mantığıyla kuruldu: ilk 2 hafta veri toplar, sonra TikTok LIVE Analytics'e göre saatleri ve temaları değiştirir.
 
-**Profil:** Ad: MOOD WORLD · Açıklama: `20 ruh hali. Bir dünya. Kontrol sende. 🌙` · Profil fotoğrafı: assets/icons/icon-512.png
+**Profil:** Ad: MOOD WORLD · Açıklama: `30 ruh hali. Bir dünya. Kontrol sende. 🌙` · Profil fotoğrafı: assets/icons/icon-512.png
 **Yayın başlığı havuzu:** "Herkes uyudu, zihni susmayanlar burada mı?" · "Saat 02:17, uyuyamayanlar toplanın" · "İstanbul'da yağmur, odada çay — sen hangi moddasın?" · "Bu gece kedi kimin yanına gelsin?"
 
 | Hafta | Kısa video (günde 1–2) | Canlı yayın | Ölçüm |

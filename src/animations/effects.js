@@ -326,3 +326,120 @@ export function followSparkle(ctx, t, p) {
   }
   ctx.restore();
 }
+
+/* ---------- 21–30 modlarının efektleri ---------- */
+
+/** Konfeti: yavaş düşen renkli kâğıtlar (Coşku). */
+export function confetti(ctx, t, a) {
+  ctx.save(); ctx.globalAlpha *= a;
+  const cols = ['#ff8fb8', '#ffd36e', '#8fd3ff', '#b49bff', '#9be8b0'];
+  for (let i = 0; i < 46; i++) {
+    const sp = 60 + hash(i) * 70;
+    const x = (hash(i * 1.7) * W + Math.sin(t * 1.3 + i) * 40) % W;
+    const y = ((hash(i * 2.3) * 1500 + t * sp) % 1500) + 150;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(t * (1 + hash(i * 3)) + i);
+    ctx.scale(1, Math.abs(Math.cos(t * 2 + i)) + 0.2);
+    ctx.fillStyle = cols[i % 5]; ctx.fillRect(-7, -4, 14, 8);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/** Şükran ışığı: göğüsten yükselen sıcak ışık zerreleri ve yumuşak hale. */
+export function glow(ctx, t, a, cx, cy) {
+  ctx.save(); ctx.globalAlpha *= a;
+  const r = 230 + Math.sin(t * 1.2) * 20;
+  const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, r);
+  g.addColorStop(0, 'rgba(255,220,150,0.35)'); g.addColorStop(1, 'rgba(255,220,150,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill();
+  for (let i = 0; i < 18; i++) {
+    const ph = (t * 0.18 + hash(i)) % 1;
+    const x = cx + Math.sin(ph * 6 + i * 2) * (40 + ph * 120), y = cy - ph * 520;
+    ctx.globalAlpha = a * Math.sin(ph * Math.PI) * 0.9;
+    ctx.fillStyle = '#ffe2a0'; ctx.beginPath(); ctx.arc(x, y, 4 + hash(i * 2) * 5, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** Kayan yıldızlar: pencere bölgesinde birkaç saniyede bir (Merak). */
+export function shootingStars(ctx, t, a) {
+  ctx.save(); ctx.globalAlpha *= a;
+  ctx.beginPath(); ctx.rect(90, 230, 520, 640); ctx.clip();
+  for (let k = 0; k < 2; k++) {
+    const per = 4.5 + k * 2.2, ph = ((t + k * 1.9) % per) / 1.2;
+    if (ph > 1) continue;
+    const n = Math.floor((t + k * 1.9) / per);
+    const sx = 200 + hash(n * 3 + k) * 380, sy = 260 + hash(n * 5 + k) * 160;
+    const x = sx - ph * 300, y = sy + ph * 150;
+    const gr = ctx.createLinearGradient(x, y, x + 120, y - 60);
+    gr.addColorStop(0, `rgba(255,250,230,${1 - ph})`); gr.addColorStop(1, 'rgba(255,250,230,0)');
+    ctx.strokeStyle = gr; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 120, y - 60); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Pencereden giren güneş huzmesi (Uyanış, Cesaret). */
+export function sunbeam(ctx, t, a) {
+  ctx.save(); ctx.globalAlpha *= a * (0.85 + 0.15 * Math.sin(t * 0.5));
+  const g = ctx.createLinearGradient(350, 300, 750, 1500);
+  g.addColorStop(0, 'rgba(255,214,150,0.45)'); g.addColorStop(1, 'rgba(255,214,150,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(110, 260); ctx.lineTo(600, 250); ctx.lineTo(1080, 1500); ctx.lineTo(380, 1600); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,240,200,0.8)';
+  for (let i = 0; i < 24; i++) { // havada süzülen toz zerreleri
+    const x = 300 + hash(i) * 500 + Math.sin(t * 0.4 + i) * 30, y = 500 + ((hash(i * 2) * 900 + t * 8) % 900);
+    ctx.fillRect(x, y, 3, 3);
+  }
+  ctx.restore();
+}
+
+/** Ders kitabı yığını + açık kitap (Sınav Gecesi). */
+export function books(ctx, t, a) {
+  ctx.save(); ctx.globalAlpha *= a; ctx.lineWidth = 4; ctx.strokeStyle = INK;
+  const cols = ['#7d5ba6', '#3f7d74', '#b0563f', '#c49a3c'];
+  for (let i = 0; i < 4; i++) {
+    const w = 170 - i * 12, x = 120 + i * 5, y = 1440 - i * 30;
+    ctx.fillStyle = cols[i]; roundRect(ctx, x, y, w, 28, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillRect(x + w - 26, y + 6, 18, 16);
+  }
+  // yapışkan notlar
+  ctx.fillStyle = '#ffe27a'; ctx.save(); ctx.translate(225, 1335); ctx.rotate(Math.sin(t) * 0.05 - 0.15); ctx.fillRect(-22, -22, 44, 44); ctx.restore();
+  ctx.restore();
+}
+
+/** Plak çalar + duvarda eski fotoğraflar (Nostalji). */
+export function vinyl(ctx, t, a) {
+  ctx.save(); ctx.globalAlpha *= a; ctx.lineWidth = 4; ctx.strokeStyle = INK;
+  // fotoğraflar (duvar, pencerenin sağı)
+  for (let i = 0; i < 3; i++) {
+    const x = 690 + i * 120, y = 420 + (i % 2) * 90, r = (hash(i) - 0.5) * 0.3 + Math.sin(t * 0.6 + i) * 0.02;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(r);
+    ctx.fillStyle = '#f2e6cc'; ctx.fillRect(-46, -54, 92, 108); ctx.strokeRect(-46, -54, 92, 108);
+    ctx.fillStyle = ['#b08a5a', '#8a7a9a', '#9aa07a'][i]; ctx.fillRect(-36, -44, 72, 70);
+    ctx.fillStyle = 'rgba(255,240,210,0.6)'; ctx.beginPath(); ctx.arc(-8, -16, 14, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  // plak çalar (zeminde)
+  ctx.fillStyle = '#6b4a35'; roundRect(ctx, 760, 1690, 220, 70, 10); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.translate(860, 1690); ctx.scale(1, 0.35);
+  ctx.fillStyle = '#1b1a24'; ctx.beginPath(); ctx.arc(0, 0, 86, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 2;
+  for (let k = 1; k < 5; k++) { ctx.beginPath(); ctx.arc(0, 0, 20 + k * 15, t * 2 + k, t * 2 + k + 1.2); ctx.stroke(); }
+  ctx.fillStyle = '#d9a35a'; ctx.beginPath(); ctx.arc(0, 0, 22, 0, TAU); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+
+/** Uzaktaki sokak lambalarının sıcak ışıkları (Gece Yürüyüşü), pencere bölgesinde. */
+export function streetLights(ctx, t, a) {
+  ctx.save(); ctx.globalAlpha *= a;
+  ctx.beginPath(); ctx.rect(90, 230, 520, 640); ctx.clip();
+  for (let i = 0; i < 14; i++) {
+    const x = 110 + hash(i * 1.9) * 480, y = 600 + hash(i * 3.1) * 120, r = 5 + hash(i) * 8;
+    const fl = 0.55 + 0.45 * Math.sin(t * (0.6 + hash(i * 5)) + i);
+    const g = ctx.createRadialGradient(x, y, 1, x, y, r * 2.4);
+    g.addColorStop(0, `rgba(255,205,130,${0.7 * fl})`); g.addColorStop(1, 'rgba(255,205,130,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}

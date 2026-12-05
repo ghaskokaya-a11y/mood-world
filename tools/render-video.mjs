@@ -111,7 +111,7 @@ function demo5() {
   });
   sc.overlay = (ctx, t) => {
     const i = Math.min(MOODS.length - 1, Math.floor(t / SEG));
-    badge(ctx, `DEMO · mod ${i + 1}/20 · olaylar SİMÜLE (TEST)`);
+    badge(ctx, `DEMO · mod ${i + 1}/${MOODS.length} · olaylar SİMÜLE (TEST)`);
   };
   return sc;
 }
@@ -218,7 +218,7 @@ function shots() {
     const c = createCanvas(W, H); st.render(c.getContext('2d'));
     writeFileSync(`${dir}${String(m.num).padStart(2, '0')}-${m.id}.png`, c.toBuffer('image/png'));
   }
-  console.log('20 ekran görüntüsü → dist/ekran-goruntuleri/');
+  console.log(`${MOODS.length} ekran görüntüsü → dist/ekran-goruntuleri/`);
 }
 
 function onizleme() {

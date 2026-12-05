@@ -8,15 +8,15 @@ import { MOODS, CORE_MOODS } from '../src/moods/moods.js';
 import { createStage } from '../src/engine/stage.js';
 import { GIFTS } from '../src/events/gifts.js';
 
-test('20 mod tanımlı, ilk 5 tam, her modun sözü/sesi/rengi var', () => {
-  assert.equal(MOODS.length, 20);
+test('30 mod tanımlı, ilk 5 tam, her modun sözü/sesi/rengi var', () => {
+  assert.equal(MOODS.length, 30);
   assert.deepEqual(CORE_MOODS, ['dusunce', 'uyku', 'yalnizlik', 'huzur', 'hayal']);
   for (const m of MOODS) {
     assert.ok(m.quote.tr && m.quote.en && m.name.tr, m.id);
     assert.ok(['sit', 'lie', 'back'].includes(m.pose), m.id);
     assert.ok(Array.isArray(m.env.wallTop) && typeof m.audio.music === 'number', m.id);
   }
-  assert.equal(new Set(MOODS.map((m) => m.id)).size, 20);
+  assert.equal(new Set(MOODS.map((m) => m.id)).size, 30);
 });
 
 test('tekrarlanan olay ikinci kez işlenmez', () => {

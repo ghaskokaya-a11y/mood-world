@@ -45,7 +45,7 @@ export function drawPromoOverlay(ctx, t) {
     ctx.globalAlpha = k3; ctx.fillStyle = '#ffffff'; ctx.font = '700 54px "Trebuchet MS", "Segoe UI", sans-serif';
     ctx.fillText('Ruh halini sen seç.', W / 2, H / 2 + 140);
     ctx.fillStyle = 'rgba(233,226,255,0.8)'; ctx.font = '600 36px "Trebuchet MS", "Segoe UI", sans-serif';
-    ctx.fillText('20 ruh hali. Bir dünya. Kontrol sende.', W / 2, H / 2 + 220);
+    ctx.fillText('30 ruh hali. Bir dünya. Kontrol sende.', W / 2, H / 2 + 220);
   }
   ctx.restore();
 }

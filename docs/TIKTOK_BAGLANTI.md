@@ -1,5 +1,7 @@
 # TikTok bağlantı kılavuzu
 
+> **Bilgisayardan yayın (LIVE Studio):** [LIVE_STUDIO_KURULUM.md](LIVE_STUDIO_KURULUM.md) · `yayin-penceresi.cmd`
+
 ## Gerçek durum (Aralık 2026 itibarıyla araştırma)
 - **Mobil oyun yayını:** Üçüncü taraf kılavuzlara göre akış şöyle: TikTok'ta **+ › LIVE › Mobile Gaming**, oyun konusu seçilir, iOS **ekran kaydı (ReplayKit yayın uzantısı)** izni verilir, sonra uygulamaya geçilir. Bu yöntemle **tüm ekran** yayınlanır: bildirimler ve başka uygulamaya geçişler de görünür. Menü adları sürüme göre değişebilir.
 - **Uygunluk:** TikTok Newsroom'a göre LIVE yayın açmak ve LIVE Gifts kullanmak için **18 yaş** şartı var. Takipçi eşiği bölgeye göre değişiyor; kaynakların çoğu ~1.000 diyor. Uygulamada kendi hesabınızda doğrulayın.

@@ -1,14 +1,14 @@
-// 20 ruh hali tanımı. İlk 5'i tam sahneli ("complete"), diğer 15'i aynı altyapıyla
+// 30 ruh hali tanımı. İlk 5'i tam sahneli ("complete"), diğer 25'i aynı altyapıyla
 // kendi pozu, renk atmosferi, efekti, yüz ifadesi, ortam sesi ve sözüyle çalışır.
 import { hexToRgb, smooth, clamp } from '../engine/util.js';
 
 const C = hexToRgb;
 const BASE_ENV = {
   wallTop: C('#1a2350'), wallBot: C('#2a2f63'), floor: C('#2c2546'), curtain: C('#355f57'), blanket: C('#2f6d68'),
-  tint: C('#0a0f30'), tintA: 0.12, vignette: 0.45, rain: 0.6, wind: 0.2, dawn: 0, dream: 0, lamp: 0.5, moon: 0.3, clockGlow: 0.3, steam: 0.6,
+  tint: C('#0a0f30'), tintA: 0.12, vignette: 0.45, rain: 0.6, wind: 0.2, dawn: 0, dream: 0, lamp: 0.5, moon: 0.3, clockGlow: 0.3, steam: 0.6, snow: 0,
 };
 const BASE_FACE = { eyeOpen: 1, smile: 0.1, brow: 0, lid: 0, tears: 0, lookX: 0, lookY: 0, tilt: 0, music: 0, breathAmt: 1, mouthOpen: 0 };
-const FX_KEYS = ['scribble', 'stars', 'clouds', 'fireflies', 'petals', 'wilted', 'hearts', 'leaves', 'birds', 'breath', 'doodles', 'notes', 'battery', 'sparkle'];
+const FX_KEYS = ['scribble', 'stars', 'clouds', 'fireflies', 'petals', 'wilted', 'hearts', 'leaves', 'birds', 'breath', 'doodles', 'notes', 'battery', 'sparkle', 'confetti', 'glow', 'shooting', 'sunbeam', 'books', 'vinyl', 'streetLights'];
 const BASE_AUDIO = { rain: 0.6, wind: 0.15, ocean: 0, fire: 0, night: 0, clock: 0, purr: 0, city: 0.3, music: 0.35, piano: 0, lofi: 0 };
 // Her modun kendine özgü ses karışımı (BASE_AUDIO + modun audio alanı + bu tablo)
 const AUDIO_MIX = {
@@ -19,6 +19,10 @@ const AUDIO_MIX = {
   ozsevgi: { piano: 0.4, fire: 0.3 }, ayrilik: { piano: 0.45 }, kabul: { ocean: 0.5, piano: 0.25 },
   tukenmislik: {}, dinginlik: { ocean: 0.45, night: 0.3 }, tekbasina: { fire: 0.5, lofi: 0.3 },
   degisim: { piano: 0.3 }, umut: { ocean: 0.3, piano: 0.45, lofi: 0.2 }, ozgurluk: { ocean: 0.55, piano: 0.35 },
+  nostalji: { piano: 0.55, lofi: 0.25 }, sukran: { fire: 0.5, piano: 0.35 }, merak: { night: 0.55, piano: 0.3 },
+  cesaret: { wind: 0.45, lofi: 0.4 }, pazar: { piano: 0.5, fire: 0.2 }, uyanis: { lofi: 0.45, piano: 0.2 },
+  cosku: { lofi: 0.75, piano: 0.2 }, sinav: { lofi: 0.4, clock: 0.45 }, ilkkar: { wind: 0.35, piano: 0.5 },
+  gecegezisi: { ocean: 0.45, night: 0.3 },
 };
 
 function mood(def) {
@@ -175,6 +179,61 @@ export const MOODS = [
     env: { dream: 0.85, dawn: 0.6, rain: 0, wind: 1, tint: '#80c0ff', tintA: 0.08, vignette: 0.1 },
     face: { smile: 0.9, eyeOpen: 0.05, music: 0.4 }, fx: { birds: 1, clouds: 0.8 }, audio: { wind: 0.6, music: 0.6, rain: 0, city: 0 },
     animate(p, lt) { p.float = Math.sin(lt * 0.9) * 22 - 20; p.tilt = Math.sin(lt * 0.6) * 0.12; } }),
+
+  // ---- 21–30: Aralık 2026 eklemesi ----
+  mood({ id: 'nostalji', num: 21, pose: 'sit', hold: 'tea', name: { tr: 'Nostalji', en: 'Nostalgia' },
+    quote: { tr: 'Eski bir plak, solmuş fotoğraflar; hepsi hâlâ sıcak.', en: 'An old record, faded photos; all still warm.' },
+    env: { tint: '#c08a50', tintA: 0.2, vignette: 0.5, rain: 0.3, lamp: 0.8, steam: 0.8 },
+    face: { smile: 0.45, eyeOpen: 0.6, lookX: 0.6 }, fx: { vinyl: 1 }, audio: { rain: 0.3, music: 0.35, city: 0.15 },
+    animate(p, lt) { const c = lt % 11; p.sip = c > 7 && c < 9 ? Math.sin(((c - 7) / 2) * Math.PI) : 0; p.tilt = Math.sin(lt * 0.3) * 0.06; } }),
+  mood({ id: 'sukran', num: 22, pose: 'sit', hold: 'self', name: { tr: 'Şükran', en: 'Gratitude' },
+    quote: { tr: 'Bu gece burada olduğun için teşekkür ederim.', en: 'Thank you for being here tonight.' },
+    env: { tint: '#ffb070', tintA: 0.1, vignette: 0.3, rain: 0.2, lamp: 1 },
+    face: { smile: 0.9, eyeOpen: 0.05, blushBoost: 0.6 }, fx: { glow: 1, fireflies: 0.3 }, cat: { want: 'sit', x: 720, y: 1330, purr: 1 },
+    audio: { rain: 0.2, purr: 0.4, music: 0.5, city: 0.1 } }),
+  mood({ id: 'merak', num: 23, pose: 'back', name: { tr: 'Merak', en: 'Curiosity' },
+    quote: { tr: 'Gökyüzünde kaç yıldız var? Bu gece saymaya başladım.', en: 'How many stars are up there? Tonight I started counting.' },
+    env: { rain: 0, moon: 0.9, tint: '#2a3a80', tintA: 0.12, lamp: 0.1 },
+    fx: { shooting: 1, stars: 0.8 }, cat: { want: 'sit', x: 600, y: 1310 }, audio: { rain: 0, city: 0.2, music: 0.4 },
+    animate(p, lt) { p.tilt = -0.1 + Math.sin(lt * 0.7) * 0.08; } }),
+  mood({ id: 'cesaret', num: 24, pose: 'back', name: { tr: 'Cesaret', en: 'Courage' },
+    quote: { tr: 'Korksam da pencereyi açıyorum. Rüzgâr yeni bir gün getiriyor.', en: 'Even afraid, I open the window. The wind brings a new day.' },
+    env: { dawn: 0.6, rain: 0, wind: 1, tint: '#ffa070', tintA: 0.08, vignette: 0.25, lamp: 0 },
+    fx: { sunbeam: 0.6, leaves: 0.4 }, audio: { rain: 0, city: 0.35, music: 0.5 },
+    animate(p, lt) { p.tilt = Math.sin(lt * 0.4) * 0.05; } }),
+  mood({ id: 'pazar', num: 25, pose: 'sit', hold: 'book', name: { tr: 'Yağmurlu Pazar', en: 'Rainy Sunday' },
+    quote: { tr: 'Acele yok. Bir battaniye, bir kitap, bir de yağmur.', en: 'No rush. A blanket, a book, and the rain.' },
+    env: { rain: 1, lamp: 0.9, tint: '#ffb080', tintA: 0.06, vignette: 0.35 },
+    face: { lookY: 0.85, smile: 0.4, eyeOpen: 0.8 }, cat: { want: 'sleep', x: 700, y: 1300 },
+    audio: { rain: 0.9, purr: 0.2, music: 0.3, city: 0.15 } }),
+  mood({ id: 'uyanis', num: 26, pose: 'sit', hold: 'coffee', name: { tr: 'Uyanış', en: 'Awakening' },
+    quote: { tr: 'Güneş odaya giriyor; ilk yudum, ilk ışık.', en: 'The sun enters the room; first sip, first light.' },
+    env: { dawn: 1, rain: 0, wallTop: '#5a5a9a', wallBot: '#c0a0a8', floor: '#5a4a62', tint: '#ffc080', tintA: 0.12, vignette: 0.12, lamp: 0, steam: 1 },
+    face: { smile: 0.6, eyeOpen: 0.7 }, fx: { sunbeam: 1, birds: 0.5 }, cat: { want: 'sit', x: 760, y: 1330 },
+    audio: { rain: 0, city: 0.5, music: 0.45 },
+    animate(p, lt) { const c = lt % 8; p.sip = c > 3 && c < 5 ? Math.sin(((c - 3) / 2) * Math.PI) : 0; if (lt < 3) p.eyeOpen = 0.2 + lt * 0.17; } }),
+  mood({ id: 'cosku', num: 27, pose: 'sit', hold: 'wave', name: { tr: 'Coşku', en: 'Joy' },
+    quote: { tr: 'Bazen sebepsiz mutluluk da gelir. Bu gece onlardan.', en: 'Sometimes happiness comes for no reason. Tonight is one of those.' },
+    env: { rain: 0, tint: '#ff80c0', tintA: 0.08, vignette: 0.15, lamp: 1 },
+    face: { smile: 1, eyeOpen: 1, music: 1 }, fx: { confetti: 1, notes: 0.8, sparkle: 0.4 }, cat: { want: 'sit', x: 720, y: 1330, purr: 1 },
+    audio: { rain: 0, city: 0.2, music: 0.4 },
+    animate(p, lt) { p.tilt = Math.sin(lt * 3.8) * 0.12; p.float = -Math.abs(Math.sin(lt * 3.8)) * 14; } }),
+  mood({ id: 'sinav', num: 28, pose: 'sit', hold: 'write', name: { tr: 'Sınav Gecesi', en: 'Exam Night' },
+    quote: { tr: 'Bir konu daha, bir kahve daha. Yarın her şey yoluna girecek.', en: 'One more topic, one more coffee. Tomorrow it will be fine.' },
+    env: { lamp: 1, vignette: 0.65, rain: 0.35, clockGlow: 0.9, tintA: 0.1 },
+    face: { lookY: 0.9, eyeOpen: 0.85, brow: 0.3, music: 0.7 }, fx: { books: 1 },
+    audio: { rain: 0.35, music: 0.25, city: 0.2 },
+    animate(p, lt, ctx) { const c = lt % 14; if (c > 10 && c < 12) { p.lookX = 1; p.lookY = -0.3; ctx.env.clockGlow = 1.3; } } }),
+  mood({ id: 'ilkkar', num: 29, pose: 'back', name: { tr: 'İlk Kar', en: 'First Snow' },
+    quote: { tr: 'Şehir sessizleşti. İlk kar camda eriyor.', en: 'The city went quiet. The first snow melts on the glass.' },
+    env: { rain: 0, snow: 1, wind: 0.3, tint: '#a0c0ff', tintA: 0.1, wallTop: '#1e2a58', wallBot: '#2c3a6e', lamp: 0.4, moon: 0.4 },
+    fx: { fireflies: 0.15 }, cat: { want: 'sit', x: 600, y: 1310 }, audio: { rain: 0, city: 0.1, music: 0.4 },
+    animate(p, lt) { p.tilt = Math.sin(lt * 0.3) * 0.06 + 0.04; } }),
+  mood({ id: 'gecegezisi', num: 30, pose: 'back', name: { tr: 'Gece Yürüyüşü', en: 'Night Walk' },
+    quote: { tr: 'Sokak lambaları, martılar, deniz kokusu. Aklım dışarıda yürüyor.', en: 'Streetlights, gulls, the smell of the sea. My mind is out walking.' },
+    env: { rain: 0.2, moon: 0.7, tint: '#203a60', tintA: 0.12, lamp: 0.2 },
+    fx: { streetLights: 1, birds: 0.5 }, audio: { rain: 0.2, city: 0.45, music: 0.35 },
+    animate(p, lt) { p.tilt = Math.sin(lt * 0.25) * 0.1; } }),
 ];
 
 export const MOOD_BY_ID = Object.fromEntries(MOODS.map((m) => [m.id, m]));

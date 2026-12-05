@@ -238,6 +238,13 @@ function render(s, ctx) {
   if (f.doodles > 0.01) FX.doodles(ctx, s.t, f.doodles);
   if (f.notes > 0.01) FX.notes(ctx, s.t, f.notes, head.x + 150, head.y - 60);
   if (f.battery > 0.01) FX.battery(ctx, s.t, f.battery, head.x + 40, head.y - 190);
+  if (f.sunbeam > 0.01) FX.sunbeam(ctx, s.t, f.sunbeam);
+  if (f.shooting > 0.01) FX.shootingStars(ctx, s.t, f.shooting);
+  if (f.streetLights > 0.01) FX.streetLights(ctx, s.t, f.streetLights);
+  if (f.vinyl > 0.01) FX.vinyl(ctx, s.t, f.vinyl);
+  if (f.books > 0.01) FX.books(ctx, s.t, f.books);
+  if (f.glow > 0.01) FX.glow(ctx, s.t, f.glow, head.x, head.y + 220);
+  if (f.confetti > 0.01) FX.confetti(ctx, s.t, f.confetti);
   if (f.sparkle > 0.01) { ctx.save(); ctx.globalAlpha *= f.sparkle; ctx.fillStyle = 'rgba(255,240,200,0.9)'; for (let i = 0; i < 14; i++) { const k = Math.abs(Math.sin(s.t * 1.3 + i)); FX.sparkle(ctx, 100 + hash(i) * 880, 300 + hash(i * 4) * 1000, 4 + k * 6); } ctx.restore(); }
 
   // 5) hediye / etkileşim efektleri
@@ -287,7 +294,7 @@ function drawUI(ctx, s, m) {
   }
   // mod etiketi
   const a = smooth(clamp(lt / 1.2));
-  const name = `${m.num}/20 · ${m.name[s.lang]}`;
+  const name = `${m.num}/${MOODS.length} · ${m.name[s.lang]}`;
   ctx.font = '700 44px "Trebuchet MS", "Segoe UI", sans-serif';
   const tw = ctx.measureText(name).width + 70;
   ctx.globalAlpha = a;

@@ -220,6 +220,21 @@ export function drawSitting(ctx, x, y, p) {
     roundRect(ctx, -90, 200, 180, 70, 6); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = '#7c74b8'; ctx.lineWidth = 3;
     for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-70, 220 + i * 16); ctx.lineTo(70 - i * 30, 220 + i * 16); ctx.stroke(); }
+  } else if (p.hold === 'book') {
+    // açık kitap; ~8 sn'de bir sayfa çevrilir
+    arm(ctx, -100, 40, -86, 196, -20); arm(ctx, 100, 40, 86, 196, 20);
+    ctx.strokeStyle = PALETTE.ink; ctx.lineWidth = 5;
+    ctx.fillStyle = '#8a5a7a'; roundRect(ctx, -104, 176, 208, 104, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f4ead2';
+    roundRect(ctx, -96, 182, 94, 90, 4); ctx.fill(); ctx.stroke();
+    roundRect(ctx, 2, 182, 94, 90, 4); ctx.fill(); ctx.stroke();
+    const fl = (p.t % 8) / 0.8;
+    if (fl < 1) { // çevrilen sayfa
+      const wv = Math.cos(fl * Math.PI) * 94;
+      ctx.fillStyle = '#fff6e0'; ctx.beginPath(); ctx.moveTo(0, 182); ctx.lineTo(wv, 186); ctx.lineTo(wv, 268); ctx.lineTo(0, 272); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.strokeStyle = '#9a90b8'; ctx.lineWidth = 3;
+    for (let i = 0; i < 4; i++) for (const sx of [-84, 14]) { ctx.beginPath(); ctx.moveTo(sx, 200 + i * 16); ctx.lineTo(sx + 70 - (i % 2) * 18, 200 + i * 16); ctx.stroke(); }
   } else {
     arm(ctx, -100, 40, -110, 210, -10); arm(ctx, 100, 40, 110, 210, 10);
   }

@@ -164,6 +164,18 @@ export function drawOutside(ctx, env) {
     }
     ctx.stroke();
   }
+  // kar (dış): yavaş, salınarak düşen taneler + çatılarda beyaz örtü
+  if (env.snow > 0.02) {
+    ctx.fillStyle = `rgba(245,248,255,${0.9 * env.snow})`;
+    for (let i = 0; i < 110; i++) {
+      const sp = 40 + hash(i * 1.1) * 50, r = 2 + hash(i * 4.3) * 4;
+      const sx = x + ((hash(i * 2.9) * w + Math.sin(t * 0.7 + i) * 18) % w);
+      const sy = y + ((hash(i * 5.7) * h + t * sp) % h);
+      ctx.beginPath(); ctx.arc(sx, sy, r, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = `rgba(235,240,255,${0.35 * env.snow})`;
+    ctx.fillRect(x, y + h - 30, w, 30);
+  }
   ctx.restore();
 }
 
@@ -184,6 +196,12 @@ export function drawWindowFrame(ctx, env) {
       ctx.fillRect(dx - 1, dy - 40, 2, 34);
     }
     ctx.restore();
+  }
+  // buğulu / buzlu cam kenarı (kar)
+  if (env.snow > 0.02) {
+    const g = ctx.createRadialGradient(x + w / 2, y + h / 2, Math.min(w, h) * 0.3, x + w / 2, y + h / 2, Math.max(w, h) * 0.62);
+    g.addColorStop(0, 'rgba(230,238,255,0)'); g.addColorStop(1, `rgba(230,238,255,${0.4 * env.snow})`);
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
   }
   ctx.lineJoin = 'round';
   ctx.strokeStyle = INK; ctx.lineWidth = 10;

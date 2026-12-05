@@ -1,6 +1,6 @@
 # 🌙 MOOD WORLD
 
-**Herkes uyur, bazı zihinler susmaz.** · *20 ruh hali. Bir dünya. Kontrol sende.*
+**Herkes uyur, bazı zihinler susmaz.** · *30 ruh hali. Bir dünya. Kontrol sende.*
 
 Türkiye pazarı için, iPhone'dan TikTok LIVE "mobil oyun" yayınıyla yayınlanmak üzere tasarlanmış, Türkçe, gerçek zamanlı 2D animasyonlu, etik etkileşimli bir **PWA** (ana ekrana eklenebilir web uygulaması).
 
@@ -19,7 +19,7 @@ Türkiye pazarı için, iPhone'dan TikTok LIVE "mobil oyun" yayınıyla yayınla
 | 7 hediye animasyonu (manuel tetikleme) + teşekkür | ✅ |
 | Ücretsiz yorum komutları + 3 dakikada bir oylama, kişi başı 1 oy | ✅ (test modunda) |
 | Olay sistemi: benzersiz kimlik, zaman, kaynak doğrulama, tekrar engelleme, real/manual/test/auto ayrımı | ✅ |
-| Mobil uyumlu yönetim paneli (önizleme, 20 mod, hediye, oylama, ses, atmosfer, istatistik, hata kaydı, acil durdur) | ✅ |
+| Mobil uyumlu yönetim paneli (önizleme, 30 mod, hediye, oylama, ses, atmosfer, istatistik, hata kaydı, acil durdur) | ✅ |
 | 12 kanallı özgün sentez ses: yağmur, rüzgâr, okyanus, şömine, gece, şehir, saat, mırıltı, ambient pad, piyano, lo-fi ritim, efektler. Kanal başına aç/kapat + seviye, yumuşak mod geçişi, sınırlayıcı | ✅ |
 | Beğeni / takip / yorum / hediye tepkileri (test simülasyonu, ekranda TEST etiketi) | ✅ |
 | Sesli demo videoları (uygulama kodundan render): 30 sn tanıtım, 5 dk 20 mod, 10 dk prova + 20 ekran görüntüsü + yayın önizlemesi | ✅ → docs/DEMO_RAPORU.md |
@@ -51,7 +51,7 @@ URL parametreleri: `?mood=huzur` · `?lang=en` · `?auto=0` (otomatik döngü ka
 ```
 index.html  admin.html  manifest.webmanifest  sw.js
 src/engine (util, stage)  scenes (room)  characters (hero, cat)  animations (effects)
-src/moods (20 mod + promo)  audio  events (bus, gifts)  voting  admin (panel, transport)
+src/moods (30 mod + promo)  audio  events (bus, gifts)  voting  admin (panel, transport)
 src/security (komut doğrulama)  analytics (oturum)  localization (tr/en)
 assets/ (design, sprites, icons)  server/relay.mjs (isteğe bağlı)  tools/ (render araçları)
 tests/  docs/  dist/MOOD_WORLD_tanitim_40sn.mp4
@@ -63,7 +63,7 @@ tests/  docs/  dist/MOOD_WORLD_tanitim_40sn.mp4
 
 **Canlı adres:** https://ghaskokaya-a11y.github.io/mood-world/ · panel: `/admin.html`
 
-- **[Demo test raporu](docs/DEMO_RAPORU.md)** · [Mobil kurulum](docs/MOBIL_KURULUM.md) · [TikTok bağlantı kılavuzu](docs/TIKTOK_BAGLANTI.md) · [Bilimsel araştırma raporu](docs/BILIMSEL_RAPOR.md)
+- **[Bilgisayardan TikTok LIVE Studio yayını](docs/LIVE_STUDIO_KURULUM.md)** · **[Bilimsel dayanak + 30 mod tablosu](docs/BILIMSEL_RAPOR.md)** · **[Demo test raporu](docs/DEMO_RAPORU.md)** · [Mobil kurulum](docs/MOBIL_KURULUM.md) · [TikTok bağlantı kılavuzu](docs/TIKTOK_BAGLANTI.md) · [Bilimsel araştırma raporu](docs/BILIMSEL_RAPOR.md)
 - [Maliyet tablosu](docs/MALIYET.md) · [30 günlük pazarlama planı](docs/PAZARLAMA_30_GUN.md) · [Test sonuçları](docs/TEST_SONUCLARI.md)
 - [15 mod üretim planı](docs/MOD_URETIM_PLANI.md) · [Karakter](docs/KARAKTER.md)
 

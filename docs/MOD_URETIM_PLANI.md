@@ -1,6 +1,6 @@
 # 6–20. modlar: üretim planı ve altyapı
 
-Tüm 20 mod aynı altyapıyı kullanır: `src/moods/moods.js` içinde tek bir nesne: poz (lie/sit/back), eldeki nesne, kedi hedefi, ortam renkleri, efekt yoğunlukları, yüz ifadesi, ses seviyeleri, Türkçe/İngilizce söz ve isteğe bağlı `animate()` döngüsü. Yeni mod eklemek ≈ 15 satır.
+Tüm 30 mod aynı altyapıyı kullanır: `src/moods/moods.js` içinde tek bir nesne: poz (lie/sit/back), eldeki nesne, kedi hedefi, ortam renkleri, efekt yoğunlukları, yüz ifadesi, ses seviyeleri, Türkçe/İngilizce söz ve isteğe bağlı `animate()` döngüsü. Yeni mod eklemek ≈ 15 satır.
 
 | # | Mod | Şu an (sürüm 1) | Sürüm 2 hedefi |
 |---|---|---|---|

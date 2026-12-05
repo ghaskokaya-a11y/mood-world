@@ -3,7 +3,7 @@
 ## Yapılan testler (masaüstü, otomatik + tarayıcı)
 | Test | Sonuç | Nasıl |
 |---|---|---|
-| 20 mod tanımı, ilk 5 tam | ✅ | `npm test` |
+| 30 mod tanımı, ilk 5 tam | ✅ | `npm test` |
 | Tekrarlanan olay engelleme | ✅ | birim testi |
 | Doğrulanmamış "real", bayat, sahte kaynaklı olay reddi | ✅ | birim testi |
 | Türkçe yorum ayrıştırma (!Düşünce, !çay, !oyla 3) | ✅ | birim testi |

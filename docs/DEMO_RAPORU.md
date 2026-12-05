@@ -1,6 +1,10 @@
 # MOOD WORLD — Görsel ve canlı demo test raporu (5 Aralık 2026)
 
-## 1. Önemli tespit: proje planında 30 değil 20 mod var
+## 1. 30 mod (güncelleme: 21–30 onayınızla eklendi, 5 Aralık 2026)
+
+Aşağıdaki 10 mod uygulamaya eklendi. Tam tablo: docs/BILIMSEL_RAPOR.md, görüntüler: `dist/ekran-goruntuleri/21…30`. Videolar 20 modlu sürümle çekildi.
+
+### İlk durum: proje planında 30 değil 20 mod vardı
 İlk üretim emrinde ve mevcut kodda **20 mod** tanımlı (5 tam + 15 sade). "30 mod" hiçbir yerde planlanmadı. Bu yüzden testler ve videolar **20 modu** kapsıyor. 10 modun "eksik" olduğunu gizlemiyorum, onlar hiç tasarlanmamıştı.
 
 **Öneri: 21–30 için 10 yeni mod** (onayınızla eklenir, her biri ≈15 satır + gerekirse küçük bir efekt):

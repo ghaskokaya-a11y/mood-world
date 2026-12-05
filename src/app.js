@@ -14,9 +14,12 @@ import { T } from './localization/strings.js';
 const q = new URLSearchParams(location.search);
 const PREVIEW = q.has('preview');
 const PROMO = q.has('promo');
+// Masaüstü yayın modu (TikTok LIVE Studio pencere yakalama): imleç gizli, tarayıcı izin verirse dokunmadan başlar.
+const STREAM = q.has('yayin');
+if (STREAM) document.documentElement.classList.add('yayin');
 const lang = q.get('lang') === 'en' ? 'en' : 'tr';
 const FPS = 30;
-const DPR_CAP = Number(q.get('dpr')) || 1.5; // pil/işlemci için düşük tutulur
+const DPR_CAP = Number(q.get('dpr')) || (STREAM ? 2 : 1.5); // pil/işlemci için düşük tutulur
 
 const canvas = document.getElementById('stage');
 const ctx = canvas.getContext('2d', { alpha: false });
@@ -162,7 +165,11 @@ async function begin() {
   if (PROMO) promoStart = performance.now();
 }
 if (PREVIEW) { startEl?.remove(); }
-else { startEl.querySelector('span').textContent = T(lang, 'tap'); startEl.addEventListener('pointerup', begin, { once: true }); }
+else {
+  startEl.querySelector('span').textContent = T(lang, 'tap'); startEl.addEventListener('pointerup', begin, { once: true });
+  // Yayın modunda: tarayıcı otomatik sese izin veriyorsa (yayin-penceresi.cmd bu izinle açar) dokunmadan başla
+  if (STREAM) audio.start().then(() => { if (audio.ctx?.state === 'running') begin(); }).catch(() => {});
+}
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState === 'visible') { try { await navigator.wakeLock?.request('screen'); } catch {} }
 });

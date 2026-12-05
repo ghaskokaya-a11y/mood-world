@@ -114,7 +114,7 @@ function render() {
     : `Sıradaki oylama: ${last.voteEnabled ? last.nextVote + ' sn' : 'kapalı'}`;
   $('#autoToggle').textContent = 'Otomatik atmosfer döngüsü: ' + (last.auto?.on ? 'açık' : 'kapalı');
   $('#autoToggle').classList.toggle('on', !!last.auto?.on);
-  $('#autoPool').textContent = 'Döngü: ' + (last.auto?.pool === 'all' ? 'tüm 20 mod' : 'ilk 5 mod');
+  $('#autoPool').textContent = 'Döngü: ' + (last.auto?.pool === 'all' ? `tüm ${MOODS.length} mod` : 'ilk 5 mod');
   document.querySelectorAll('#audioCh [data-ch]').forEach((b) => { b.checked = last.audioEnabled?.[b.dataset.ch] ?? true; });
   $('#pauseBtn').textContent = last.paused ? '▶ YAYINA DÖN' : '⏸ ACİL DURDUR';
   const s = last.stats, bs = last.bus;
