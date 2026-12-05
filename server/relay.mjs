@@ -36,6 +36,9 @@ function limited(ip) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
+  // başka cihazdan gelen sayfa isteklerini göster (telefonun ulaşıp ulaşmadığını görmek için; anahtar yazılmaz)
+  const ra = req.socket.remoteAddress || '';
+  if (!/^(::1|127\.|::ffff:127\.)/.test(ra) && url.pathname !== '/cmd') console.log(`[${new Date().toLocaleTimeString('tr-TR')}] istek ${ra} ${url.pathname}`);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   if (url.pathname === '/events') {
