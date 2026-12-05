@@ -495,7 +495,7 @@ function drawMoodSlide(ctx, s, cy) {
   ctx.globalAlpha = 0.95;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = '700 28px "Trebuchet MS", "Segoe UI", sans-serif';
-  const title = lang === 'en' ? 'Pick the mood · comment the code' : 'Modu sen seç · yoruma kodu yaz';
+  const title = lang === 'en' ? 'Pick the mood · comment a number' : 'Modu sen seç · yoruma numara yaz';
   const tw = ctx.measureText(title).width + 44;
   ctx.fillStyle = 'rgba(12,14,40,0.62)'; roundRect(ctx, W / 2 - tw / 2 + dx, cy - 30, tw, 48, 24); ctx.fill();
   ctx.fillStyle = pal[2]; ctx.fillText(title, W / 2 + dx, cy - 6);
@@ -504,10 +504,10 @@ function drawMoodSlide(ctx, s, cy) {
     const cur = m.id === s.moodId;
     ctx.fillStyle = cur ? 'rgba(59,50,144,0.88)' : 'rgba(12,14,40,0.62)'; roundRect(ctx, x, y, cw, ch, 20); ctx.fill();
     if (cur) { ctx.lineWidth = 3; ctx.strokeStyle = '#f3dfa0'; roundRect(ctx, x, y, cw, ch, 20); ctx.stroke(); }
+    ctx.font = '800 46px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = pal[0];
+    ctx.fillText(String(i + 1), x + cw / 2, y + 38);
     ctx.font = '700 24px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = '#ffffff';
-    ctx.fillText(`${i + 1} · ${m.name[lang]}`, x + cw / 2, y + 36, cw - 14);
-    ctx.font = '800 28px "Trebuchet MS", "Segoe UI", sans-serif'; ctx.fillStyle = pal[0];
-    ctx.fillText('!' + m.id, x + cw / 2, y + 78, cw - 14);
+    ctx.fillText(m.name[lang], x + cw / 2, y + 84, cw - 14);
   });
   ctx.restore();
 }

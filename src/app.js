@@ -108,7 +108,7 @@ const voting = new Voting({
   onChange: (v) => stage.setVote(v),
   onResult: (id) => { audio.sfx('vote'); setTimeout(() => changeMood(id, 'auto'), 1500); },
 });
-voting.enabled = !PREVIEW && !PROMO;
+voting.enabled = false; // yayında mod 1–5 numarayla seçilir; oylama panelden istenirse açılır
 
 /* ---------- Yönetim komutları ---------- */
 transport.onMessage((msg) => {

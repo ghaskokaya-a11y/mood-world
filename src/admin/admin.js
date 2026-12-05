@@ -22,7 +22,7 @@ const ordered = [...SHOW_MOODS.map((id) => MOODS.find((m) => m.id === id)), ...M
 for (const m of ordered) {
   const b = document.createElement('button');
   const sn = SHOW_MOODS.indexOf(m.id) + 1;
-  b.innerHTML = sn ? `<b>${sn}</b>${m.name.tr} <small style="color:var(--mute)">!${m.id}</small>` : `<b>${m.num}</b>${m.name.tr}`;
+  b.innerHTML = sn ? `<b style="font-size:20px">${sn}</b> ${m.name.tr}` : `<b>${m.num}</b>${m.name.tr}`;
   b.dataset.id = m.id; if (sn) b.classList.add('core'); else { b.classList.add('extra'); b.hidden = true; }
   b.onclick = () => send({ op: 'mood', id: m.id });
   moodsEl.append(b);
