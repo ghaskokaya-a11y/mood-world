@@ -101,7 +101,7 @@ export class AudioEngine {
     const c = this.ctx, src = this.loop(this.brown);
     const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 380; bp.Q.value = 0.9;
     this.lfo(0.06, 220, bp.frequency);
-    const g = c.createGain(); g.gain.value = 0.7; this.lfo(0.11, 0.25, g.gain);
+    const g = c.createGain(); g.gain.value = 0.32; this.lfo(0.11, 0.1, g.gain); // rüzgâr hep arka planda (müzik önde)
     src.connect(bp).connect(g).connect(this.gains.wind);
   }
   buildOcean() {
