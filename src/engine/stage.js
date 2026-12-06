@@ -5,6 +5,7 @@ import * as Room from '../scenes/room.js';
 import * as Day from '../scenes/day.js';
 import { POSES } from '../characters/hero.js';
 import { createCat, updateCat, drawCat, drawKitten } from '../characters/cat.js';
+import { drawPuppy } from '../characters/dog.js';
 import * as FX from '../animations/effects.js';
 import { MOODS, MOOD_BY_ID, FX_KEYS, SHOW_MOODS, showNum, MOOD_LINES, setOf, isDayMood } from '../moods/moods.js';
 import { GIFTS } from '../events/gifts.js';
@@ -245,6 +246,7 @@ function render(s, ctx) {
   Room.softShadow(ctx, s.cat.x + 5, s.cat.y + 4, s.cat.pose === 'sleep' ? 95 : 70, 16, 0.35);
   drawCat(ctx, s.cat, s.t);
   drawKitten(ctx, s.t); // yavru kedi oyuncak balıkla oynar
+  if (s.sceneId === 'okyanus') drawPuppy(ctx, s.t); // kumsalda yavru köpek kediyle balığı paylaşır
   if (s.cat.heart > 0.02) FX.heart(ctx, s.cat.x, s.cat.y - 230 - (1 - s.cat.heart) * 80, 18);
   if (!room) Day.drawDayAmbient(ctx, s.sceneId, env);
 

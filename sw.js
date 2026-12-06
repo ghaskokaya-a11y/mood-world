@@ -1,9 +1,9 @@
 // Çevrimdışı çalışma: önce ağ (güncellemeler hemen gelsin), bağlantı yoksa önbellek.
-const VERSION = 'moodworld-v23';
+const VERSION = 'moodworld-v24';
 const SHELL = [
   './', './index.html', './admin.html', './manifest.webmanifest', './assets/icons/icon.svg', './assets/icons/apple-touch-icon.png',
   './src/app.js', './src/admin/admin.js', './src/admin/transport.js', './src/engine/util.js', './src/engine/stage.js',
-  './src/scenes/room.js', './src/scenes/day.js', './src/characters/hero.js', './src/characters/cat.js', './src/animations/effects.js',
+  './src/scenes/room.js', './src/scenes/day.js', './src/characters/hero.js', './src/characters/cat.js', './src/characters/dog.js', './src/animations/effects.js',
   './src/moods/moods.js', './src/moods/promo.js', './src/audio/audio.js', './src/events/bus.js', './src/events/gifts.js', './src/events/giftMood.js',
   './src/voting/voting.js', './src/security/commands.js', './src/analytics/session.js', './src/localization/strings.js',
 ];
