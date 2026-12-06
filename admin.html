@@ -63,7 +63,10 @@
 
 <aside class="dock" aria-label="Gerçek hediye tepkileri">
   <div id="pairBox" hidden style="background:#3b3290;border-radius:10px;padding:10px;margin-bottom:12px"></div>
-  <h2>🌙 Mod (izleyici 1–5 yazınca)</h2>
+  <h2>🕛 Gece / gündüz</h2>
+  <div id="periodBtns" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px"><button data-period="auto" title="Türkiye saatine göre: 12.00–17.00 gündüz">Otomatik</button><button data-period="day">☀️ Gündüz</button><button data-period="night">🌙 Gece</button></div>
+  <p id="periodNote" class="note" style="margin:4px 0 12px">Otomatik: Türkiye saatiyle 12.00–17.00 öğlen yayını.</p>
+  <h2 id="quickTitle">🌙 Mod (izleyici 1–5 yazınca)</h2>
   <div id="quickMoods" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:6px"></div>
   <p class="note" style="margin:0 0 12px">Klavyeden <b>1–5</b> tuşuna basmanız da yeter.</p>
   <h2>🎁 Hediye <span class="tag">TEST yok</span></h2>
@@ -83,7 +86,7 @@
   </section>
 
   <section>
-    <h2>Ruh hali · yayında 5 mod</h2>
+    <h2>Ruh hali · gece 5 mod + ☀️ öğlen 5 mod</h2>
     <div class="row"><input id="moodSearch" type="text" placeholder="Numara (1–5) ya da mod adı · Enter = seç" maxlength="40"></div>
     <div id="moods" class="moods"></div>
     <div class="row" style="margin-top:8px"><button id="moodAll" class="small">Diğer 25 modu göster</button></div>
@@ -101,7 +104,7 @@
     <h2>Canlı yayın tepkileri <span class="tag">TEST etiketi yok</span></h2>
     <p class="note">TikTok'ta <b>gerçek</b> bir yorum, beğeni veya takip gördüğünüzde buradan tetikleyin. TikTok olayları otomatik gelmez (resmî erişim yok); bu butonlar sizin elle verdiğiniz tepkidir ve kayıtlarda <b>manuel</b> olarak sayılır.</p>
     <div class="row">
-      <button data-live-int="kedi">🐱 !kedi</button><button data-live-int="cay">🍵 !cay</button><button data-live-int="kahve">☕ !kahve</button><button data-live-int="yagmur">🌧 !yagmur</button>
+      <button data-live-int="kedi">🐱 !kedi</button><button data-live-int="cay">🍵 !cay</button><button data-live-int="kahve">☕ !kahve</button><button data-live-int="yagmur">🌧 !yagmur</button><button data-live-int="selam">👋 !selam</button>
       <button id="liveLike">❤ Beğeni yağmuru</button>
     </div>
     <div class="row">
@@ -151,7 +154,7 @@
   <section>
     <h2>Test / simülasyon <span class="tag">yayında kullanmayın</span></h2>
     <div class="row">
-      <button data-int="kedi">🐱 Kedi</button><button data-int="cay">🍵 Çay</button><button data-int="kahve">☕ Kahve</button><button data-int="yagmur">🌧 Yağmur</button>
+      <button data-int="kedi">🐱 Kedi</button><button data-int="cay">🍵 Çay</button><button data-int="kahve">☕ Kahve</button><button data-int="yagmur">🌧 Yağmur</button><button data-int="selam">👋 Selam</button>
     </div>
     <div class="row">
       <input id="cUser" type="text" placeholder="test kullanıcı" maxlength="24" style="max-width:140px">

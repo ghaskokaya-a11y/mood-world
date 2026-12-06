@@ -130,3 +130,50 @@ test('hediyeler moda uyar: renk, cümle ve tepki; rastgelelik ve büyüklük far
   assert.ok(a.state.overrides.lamp && a.state.overrides.cat); // destek grubu: ışık + kedi
   assert.deepEqual(a.state.transients.at(-1).pal, paletteOf('huzun'));
 });
+
+/* ---------- ☀️ Öğlen yayını (DAY MODE) ---------- */
+import { DAY_MOODS, MOOD_BY_ID, isDayMood, setOf, periodAt, SHOW_MOODS } from '../src/moods/moods.js';
+
+test('öğlen: 5 gündüz modu tanımlı, gece listesi (30) değişmedi', () => {
+  assert.deepEqual(DAY_MOODS, ['kafe', 'okyanus', 'zen', 'calisma', 'bulut']);
+  assert.equal(MOODS.length, 30);
+  for (const id of DAY_MOODS) {
+    const m = MOOD_BY_ID[id];
+    assert.ok(m.day && m.scene === id && m.pose === 'sit' && m.name.tr && m.quote.tr, id);
+    assert.equal(m.audio.rain, 0, id + ' gündüz yağmursuz');
+    assert.ok(Object.entries(m.audio).every(([k, v]) => k === '_key' || (v >= 0 && v <= 1)), id);
+    assert.ok(m.audio.music + m.audio.piano + m.audio.lofi > 0.6, id + ' müzik önde');
+  }
+  assert.equal(setOf('zen'), DAY_MOODS); assert.equal(setOf('ilkkar'), SHOW_MOODS);
+  // gece modu seviyeleri yeni kanalları sıfırlar (gündüzden geceye geçince su/kuş susar)
+  assert.equal(MOOD_BY_ID.ilkkar.audio.water, 0); assert.equal(MOOD_BY_ID.ilkkar.audio.birds, 0);
+});
+
+test('öğlen: Türkiye saatine göre 12.00–17.00 gündüz (cihaz saat diliminden bağımsız)', () => {
+  const at = (utc) => periodAt(new Date(utc));
+  assert.equal(at('2026-12-06T08:59:00Z'), 'night'); // TR 11:59
+  assert.equal(at('2026-12-06T09:00:00Z'), 'day');   // TR 12:00
+  assert.equal(at('2026-12-06T13:59:00Z'), 'day');   // TR 16:59
+  assert.equal(at('2026-12-06T14:00:00Z'), 'night'); // TR 17:00
+  assert.equal(at('2026-07-01T10:30:00Z'), 'day');   // yaz: TR yine UTC+3
+});
+
+test('öğlen: sahneler, geçiş perdesi, hediye ve yorum tepkileri hatasız çizilir', () => {
+  const calls = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 100 }) : k.startsWith('create') ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
+  const st = createStage({ mood: 'ilkkar' });
+  st.setMood('kafe'); assert.ok(st.state.sceneSwap);
+  for (let i = 0; i < 20; i++) { st.update(1 / 30); st.render(calls); }
+  assert.equal(st.state.sceneId, 'kafe');
+  for (const id of DAY_MOODS) {
+    st.setMood(id); for (let i = 0; i < 45; i++) { st.update(1 / 30); st.render(calls); }
+    assert.equal(st.state.sceneId, id);
+    st.gift('kelebek', { source: 'test', user: 'u' });
+    assert.ok(st.state.transients.some((g) => g.kind === 'dayGift' && g.scene === id));
+    assert.equal(st.interact('selam', { user: 'Elif' }), true);
+    for (let i = 0; i < 30; i++) { st.update(1 / 10); st.render(calls); }
+  }
+  st.setMood('dusunce'); for (let i = 0; i < 45; i++) st.update(1 / 30);
+  assert.equal(st.state.sceneId, 'room'); assert.ok(!isDayMood(st.state.moodId));
+  assert.ok(validateCommand({ op: 'period', mode: 'day' }) && !validateCommand({ op: 'period', mode: 'x' }));
+  assert.equal(parseComment('!selam')?.what, 'selam');
+});

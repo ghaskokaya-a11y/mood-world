@@ -13,7 +13,7 @@ const OPS = {
   mood: (c) => MOOD_BY_ID[c.id] && { op: 'mood', id: c.id },
   gift: (c) => GIFTS[c.type] && ['manual', 'test'].includes(c.source) && { op: 'gift', type: c.type, source: c.source, user: cleanText(c.user) },
   comment: (c) => c.source === 'test' && { op: 'comment', source: 'test', user: cleanText(c.user) || 'test_izleyici', text: cleanText(c.text, 80) },
-  interact: (c) => ['kedi', 'cay', 'kahve', 'yagmur'].includes(c.what) && { op: 'interact', what: c.what },
+  interact: (c) => ['kedi', 'cay', 'kahve', 'yagmur', 'selam'].includes(c.what) && { op: 'interact', what: c.what },
   vote: (c) => ['start', 'stop', 'enable', 'disable', 'interval'].includes(c.action) && { op: 'vote', action: c.action, interval: clampNum(c.interval, 30, 1800, 180) },
   audio: (c) => (CHANNELS.includes(c.ch) && { op: 'audio', ch: c.ch, on: !!c.on }),
   chvol: (c) => CHANNELS.includes(c.ch) && { op: 'chvol', ch: c.ch, v: clampNum(c.v, 0, 1.5, 1) },
@@ -27,6 +27,8 @@ const OPS = {
   // Topluluk hedefi: yalnızca ücretsiz eylemler (beğeni/takip). Hediye hedefi bilerek YOK (harcama baskısı).
   goal: (c) => ['set', 'add', 'cur', 'clear'].includes(c.action) && { op: 'goal', action: c.action, kind: c.kind === 'follow' ? 'follow' : 'like',
     target: clampNum(c.target, 1, 1000000, 100) | 0, n: clampNum(c.n, -100000, 100000, 0) | 0, v: clampNum(c.v, 0, 1000000, 0) | 0 },
+  // Gece/gündüz: auto = Türkiye saatine göre (12.00–17.00 gündüz), day/night = elle sabitle
+  period: (c) => ['auto', 'day', 'night'].includes(c.mode) && { op: 'period', mode: c.mode },
   lang: (c) => ['tr', 'en'].includes(c.v) && { op: 'lang', v: c.v },
   promo: () => ({ op: 'promo' }),
   ping: () => ({ op: 'ping' }),

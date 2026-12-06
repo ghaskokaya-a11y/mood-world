@@ -9,7 +9,7 @@ const BASE_ENV = {
 };
 const BASE_FACE = { eyeOpen: 1, smile: 0.1, brow: 0, lid: 0, tears: 0, lookX: 0, lookY: 0, tilt: 0, music: 0, breathAmt: 1, mouthOpen: 0 };
 const FX_KEYS = ['scribble', 'stars', 'clouds', 'fireflies', 'petals', 'wilted', 'hearts', 'leaves', 'birds', 'breath', 'doodles', 'notes', 'battery', 'sparkle', 'confetti', 'glow', 'shooting', 'sunbeam', 'books', 'vinyl', 'streetLights'];
-const BASE_AUDIO = { rain: 0.6, wind: 0.15, ocean: 0, fire: 0, night: 0, clock: 0, purr: 0, city: 0.3, music: 0.35, piano: 0, lofi: 0 };
+const BASE_AUDIO = { rain: 0.6, wind: 0.15, ocean: 0, fire: 0, night: 0, clock: 0, purr: 0, city: 0.3, music: 0.35, piano: 0, lofi: 0, water: 0, birds: 0 };
 // Her modun kendine özgü ses karışımı (BASE_AUDIO + modun audio alanı + bu tablo)
 const AUDIO_MIX = {
   dusunce: { night: 0.3, piano: 0.25 }, uyku: { night: 0.25 }, yalnizlik: { piano: 0.5 },
@@ -236,7 +236,84 @@ export const MOODS = [
     animate(p, lt) { p.tilt = Math.sin(lt * 0.25) * 0.1; } }),
 ];
 
-export const MOOD_BY_ID = Object.fromEntries(MOODS.map((m) => [m.id, m]));
+// ---- ☀️ ÖĞLEN YAYINI (DAY MODE): 5 gündüz modu, her biri kendi sahnesiyle (src/scenes/day.js) ----
+// Gece modlarından ayrı listededir: MOODS (30 gece modu) değişmez, gece yayını aynen çalışır.
+const DAY_ENV = { rain: 0, snow: 0, lamp: 0, moon: 0, dream: 0, dawn: 0, clockGlow: 0, steam: 1, tintA: 0.05, vignette: 0.12 };
+const DAY_AUDIO = { rain: 0, wind: 0, ocean: 0, fire: 0, night: 0, clock: 0, purr: 0, city: 0, music: 0, piano: 0, lofi: 0, water: 0, birds: 0 };
+const dayMood = (d) => { const m = mood({ ...d, env: { ...DAY_ENV, ...d.env } }); m.audio = { ...DAY_AUDIO, ...d.audio }; m.day = true; m.scene = d.id; return m; };
+export const DAY_MOOD_LIST = [
+  dayMood({
+    id: 'kafe', num: 31, complete: true, pose: 'sit', hold: 'coffee',
+    name: { tr: 'Kahve Molası', en: 'Coffee Break' },
+    quote: { tr: 'Güneş masada, kahve sıcak. Biraz mola, sonra devam.', en: 'Sun on the table, coffee is warm. A little break, then on we go.' },
+    env: { tint: '#ffb060', tintA: 0.06 },
+    face: { eyeOpen: 0.85, smile: 0.7, lid: 0.1 },
+    cat: { want: 'sit', x: 730, y: 1330, purr: 1 },
+    fx: { sunbeam: 0.5 },
+    audio: { lofi: 0.72, piano: 0.36, music: 0.3, city: 0.08, purr: 0.18, _key: 0 }, // F majör renk, sıcak lo-fi
+    animate(p, lt) { const c = lt % 8; p.sip = c > 3 && c < 5.2 ? Math.sin(((c - 3) / 2.2) * Math.PI) : 0; if (p.sip > 0.6) p.eyeOpen = 0.05; p.tilt = Math.sin(lt * 0.9) * 0.04; p.lookX = c > 6 ? -0.6 : 0; },
+  }),
+  dayMood({
+    id: 'okyanus', num: 32, complete: true, pose: 'sit',
+    name: { tr: 'Okyanus Kaçamağı', en: 'Ocean Escape' },
+    quote: { tr: 'Dalga gelir, dalga gider. Nefesin de onlarla birlikte.', en: 'A wave comes, a wave goes. Your breath goes with them.' },
+    env: { tint: '#60c0ff', tintA: 0.04, wind: 0.6 },
+    face: { eyeOpen: 0.6, smile: 0.6, lookX: -0.4, lookY: -0.2 },
+    cat: { want: 'sleep', x: 700, y: 1300 },
+    fx: { birds: 0.8 },
+    audio: { music: 0.65, piano: 0.32, ocean: 0.16, wind: 0.07, birds: 0.08, _key: -2 }, // daha derin ton; dalga arkada, müzik önde
+    animate(p, lt) { const c = lt % 10; p.tilt = Math.sin(lt * 0.35) * 0.06; if (c > 6 && c < 9) { p.eyeOpen = 0.05; p.smile = 0.8; } },
+  }),
+  dayMood({
+    id: 'zen', num: 33, complete: true, pose: 'sit',
+    name: { tr: 'Zen Bahçesi', en: 'Zen Garden' },
+    quote: { tr: 'Su akıyor, kelebek konuyor. Acele eden hiçbir şey yok.', en: 'Water flows, a butterfly lands. Nothing here is in a hurry.' },
+    env: { tint: '#a0e0b0', tintA: 0.04 },
+    face: { eyeOpen: 0.05, smile: 0.5, breathAmt: 1.4 },
+    cat: { want: 'sleep', x: 690, y: 1300 },
+    fx: { petals: 0.45, breath: 0.35 },
+    audio: { music: 0.6, piano: 0.35, water: 0.26, birds: 0.16, wind: 0.04, _key: 2 }, // açık, ferah ton; su sesi yumuşak
+    animate(p, lt) { p.tilt = Math.sin(lt * 0.25) * 0.03; },
+  }),
+  dayMood({
+    id: 'calisma', num: 34, complete: true, pose: 'sit', hold: 'write',
+    name: { tr: 'Odak Odası', en: 'Focus Room' },
+    quote: { tr: 'Tek bir iş, tek bir adım. Telefon biraz beklesin.', en: 'One task, one step. The phone can wait a little.' },
+    env: { tint: '#c0d8ff', tintA: 0.04 },
+    face: { eyeOpen: 0.85, lookY: 0.8, smile: 0.25, music: 0.5 },
+    cat: { want: 'sleep', x: 700, y: 1300 },
+    audio: { piano: 0.72, music: 0.42, lofi: 0.2, city: 0.08, _key: -3 }, // sakin piyano + çok hafif ritim (odak için tempo sabit)
+    animate(p, lt) { const c = lt % 14; if (c > 10 && c < 12) { p.lookY = -0.2; p.lookX = 0.7; p.smile = 0.5; } p.tilt = Math.sin(lt * 0.3) * 0.03; },
+  }),
+  dayMood({
+    id: 'bulut', num: 35, complete: true, pose: 'sit',
+    name: { tr: 'Bulut Rüyası', en: 'Cloud Dream' },
+    quote: { tr: 'Gökyüzü pastel, bulutlar yavaş. Hafifle.', en: 'The sky is pastel, the clouds are slow. Feel lighter.' },
+    env: { tint: '#ffb0e0', tintA: 0.05 },
+    face: { eyeOpen: 0.05, smile: 0.85, lookY: -0.5, music: 0.7 },
+    cat: { want: 'sleep', x: 700, y: 1300 },
+    fx: { sparkle: 0.35 },
+    audio: { music: 0.8, piano: 0.3, wind: 0.06, _key: 3 }, // parlak, yumuşak ambient
+    animate(p, lt) { p.tilt = Math.sin(lt * 0.45) * 0.08; p.float = Math.sin(lt * 0.7) * 14 - 6; },
+  }),
+];
+// Öğlen yayınında gösterilen sıra (ekrandaki 1–5)
+export const DAY_MOODS = DAY_MOOD_LIST.map((m) => m.id);
+export const isDayMood = (id) => DAY_MOODS.includes(id);
+/** Bir modun ait olduğu yayın listesi: gündüz modu → DAY_MOODS, değilse gece listesi. */
+export const setOf = (id) => (isDayMood(id) ? DAY_MOODS : SHOW_MOODS);
+export const ALL_MOODS = [...MOODS, ...DAY_MOOD_LIST];
+
+/** Türkiye saati (Europe/Istanbul, UTC+3, yaz saati yok). Cihazın saat dilimi ne olursa olsun. */
+export function turkeyHour(now = new Date()) {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+  const h = Number(p.find((x) => x.type === 'hour').value), m = Number(p.find((x) => x.type === 'minute').value);
+  return h + m / 60;
+}
+/** 12.00–17.00 arası gündüz (öğlen yayını), geri kalanı gece. */
+export const periodAt = (now = new Date()) => { const h = turkeyHour(now); return h >= 12 && h < 17 ? 'day' : 'night'; };
+
+export const MOOD_BY_ID = Object.fromEntries(ALL_MOODS.map((m) => [m.id, m]));
 export const CORE_MOODS = MOODS.filter((m) => m.complete).map((m) => m.id);
 // Yayında gösterilen kısa liste (sırası = ekrandaki 1–5 numarası). Diğer 25 mod kodda durur, panelden açılabilir.
 export const SHOW_MOODS = ['dusunce', 'huzur', 'hayal', 'cosku', 'ilkkar'];
@@ -258,10 +335,30 @@ export const MOOD_LINES = {
     tr: ['Bazen sebepsiz mutluluk da gelir. Bu gece onlardan.', 'Gülümse; burada olman güzel.', 'Küçük bir sevinç bütün odayı ısıtır.', 'Bu enerjiyi birlikte paylaşalım.'],
     en: ['Sometimes happiness comes for no reason. Tonight is one of those.', "Smile; it's nice that you're here.", 'A small joy warms the whole room.', "Let's share this energy together."],
   },
+  kafe: {
+    tr: ['Güneş masada, kahve sıcak. Biraz mola, sonra devam.', 'Bir yudum, bir nefes. İş biraz bekleyebilir.', 'Molalar da üretkenliğin parçası.', 'Ekrandan kısa bir an uzaklaş, pencereye bak.'],
+    en: ['Sun on the table, coffee is warm. A little break, then on we go.', 'One sip, one breath. Work can wait a moment.', 'Breaks are part of getting things done.', 'Look away from the screen for a moment, out the window.'],
+  },
+  okyanus: {
+    tr: ['Dalga gelir, dalga gider. Nefesin de onlarla birlikte.', 'Ufka bak; gözlerin de dinlensin.', 'Dört sayıda nefes al, altı sayıda ver.', 'Deniz acele etmez, sen de etme.'],
+    en: ['A wave comes, a wave goes. Your breath goes with them.', 'Look at the horizon; let your eyes rest too.', 'Breathe in for four, out for six.', "The sea doesn't hurry, neither should you."],
+  },
+  zen: {
+    tr: ['Su akıyor, kelebek konuyor. Acele eden hiçbir şey yok.', 'Omuzlarını bırak, çeneni gevşet.', 'Şu an duyduğun üç sesi say.', 'Küçük bir mola, büyük bir ferahlık.'],
+    en: ['Water flows, a butterfly lands. Nothing here is in a hurry.', 'Drop your shoulders, relax your jaw.', 'Count three sounds you can hear right now.', 'A small pause, a big relief.'],
+  },
+  calisma: {
+    tr: ['Tek bir iş, tek bir adım. Telefon biraz beklesin.', '25 dakika odak, 5 dakika mola.', 'Mükemmel değil, sadece başla.', 'Su içmeyi unutma.'],
+    en: ['One task, one step. The phone can wait a little.', '25 minutes of focus, 5 minutes of rest.', 'Not perfect, just start.', "Don't forget to drink some water."],
+  },
+  bulut: {
+    tr: ['Gökyüzü pastel, bulutlar yavaş. Hafifle.', 'Düşünceler bulut gibi; gelir ve geçer.', 'Bir buluta bir endişeni bırak, uçup gitsin.', 'Öğleden sonra da hayal kurmaya izin var.'],
+    en: ['The sky is pastel, the clouds are slow. Feel lighter.', 'Thoughts are like clouds; they come and go.', 'Leave one worry on a cloud and let it drift away.', 'Daydreaming is allowed in the afternoon too.'],
+  },
   ilkkar: {
     tr: ['Şehir sessizleşti. İlk kar camda eriyor.', 'Kar tanesi gibi yavaşla; hiçbir yere yetişmen gerekmiyor.', 'Dışarısı soğuk, içerisi sıcak.', 'Her kar tanesi bir kez düşer; bu an da öyle.'],
     en: ['The city went quiet. The first snow melts on the glass.', "Slow down like a snowflake; there's nowhere you need to be.", "It's cold outside, warm inside.", 'Each snowflake falls once; so does this moment.'],
   },
 };
-export const showNum = (id) => SHOW_MOODS.indexOf(id) + 1; // 0 = listede değil
+export const showNum = (id) => setOf(id).indexOf(id) + 1; // 0 = listede değil
 export { FX_KEYS };

@@ -10,7 +10,7 @@ import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createStage } from '../src/engine/stage.js';
 import { AudioEngine } from '../src/audio/audio.js';
-import { MOODS, MOOD_BY_ID, CORE_MOODS } from '../src/moods/moods.js';
+import { MOODS, MOOD_BY_ID, CORE_MOODS, ALL_MOODS, DAY_MOODS } from '../src/moods/moods.js';
 import { Voting, parseComment } from '../src/voting/voting.js';
 import { GIFTS } from '../src/events/gifts.js';
 import { W, H, clamp, smooth, lerp, roundRect } from '../src/engine/util.js';
@@ -137,12 +137,59 @@ function prova10() {
   return sc;
 }
 
+/* ---------- ☀️ Öğlen yayını: mod başına demo + geçiş tanıtımı ---------- */
+const DAY_SUB = {
+  kafe: 'Güneşli kafe · lo-fi · kahve molası', okyanus: 'Okyanus · dalga ve rüzgâr sesi', zen: 'Zen bahçesi · su sesi · kelebekler',
+  calisma: 'Odak odası · şehir manzarası · piyano', bulut: 'Bulut rüyası · pastel gökyüzü · ambient',
+};
+function dayClip(id) {
+  const sc = scenario(20), m = MOOD_BY_ID[id], i = DAY_MOODS.indexOf(id);
+  sc.first = id; sc.audio.push({ t: 0, levels: m.audio });
+  likes(sc, 4, 5);
+  comment(sc, 7, NAMES[(i + 2) % NAMES.length], '!selam');
+  gift(sc, 10, ['kahve', 'kelebek', 'gul', 'yildiz', 'galaksi'][i], NAMES[i]);
+  follow(sc, 16.5, NAMES[(i + 5) % NAMES.length]);
+  const subs = [[0.6, 3.8, DAY_SUB[id]]];
+  sc.overlay = (ctx, t) => { const [x, a] = subsAt(subs, t); subtitle(ctx, x, a); badge(ctx, `ÖNİZLEME · öğlen modu ${i + 1}/5 · beğeni/yorum/hediye SİMÜLE (TEST)`); };
+  return sc;
+}
+function dayTour() {
+  const sc = scenario(78); sc.first = 'ilkkar'; sc.audio.push({ t: 0, levels: MOOD_BY_ID.ilkkar.audio });
+  const plan = [[6, 'kafe'], [18, 'okyanus'], [30, 'zen'], [42, 'calisma'], [54, 'bulut'], [68, 'ilkkar']];
+  for (const [t, id] of plan) moodAt(sc, t, id);
+  gift(sc, 11, 'kahve', 'Elif'); comment(sc, 24, 'Mert', '!selam'); gift(sc, 35, 'kelebek', 'Zeynep_34');
+  likes(sc, 46, 6); gift(sc, 58, 'galaksi', 'Ayşe'); follow(sc, 63, 'Kaan');
+  const subs = [[0.5, 5.4, 'TR 11:59 · gece yayını'], [6.6, 10.5, '12:00 · ☀️ öğlen yayını başlar'], [68.6, 73, '17:00 · gece yayınına dönüş']];
+  sc.overlay = (ctx, t) => {
+    const [x, a] = subsAt(subs, t); subtitle(ctx, x, a);
+    badge(ctx, 'ÖNİZLEME · gece → öğlen → gece · saatler temsilî · olaylar SİMÜLE (TEST)');
+  };
+  return sc;
+}
+function dayShots() {
+  const dir = `${DIST}gunduz/ekran-goruntuleri/`; mkdirSync(dir, { recursive: true });
+  const sheet = createCanvas(W * 5 / 4, H / 4 * 2), sx = sheet.getContext('2d');
+  DAY_MOODS.forEach((id, i) => {
+    for (const [suffix, withGift] of [['', false], ['-hediye', true]]) {
+      const st = createStage({ mood: id }); st.state.fixedClock = '13:30';
+      for (let k = 0; k < 30 * 9; k++) st.update(1 / 30);
+      if (withGift) { st.gift(['kahve', 'kelebek', 'gul', 'yildiz', 'galaksi'][i], { user: NAMES[i], source: 'test' }); for (let k = 0; k < 30 * 3; k++) st.update(1 / 30); }
+      const c = createCanvas(W, H), ctx = c.getContext('2d'); st.render(ctx);
+      if (withGift) badge(ctx, 'hediye tepkisi · SİMÜLE (TEST)');
+      writeFileSync(`${dir}${i + 1}-${id}${suffix}.png`, c.toBuffer('image/png'));
+      sx.drawImage(c, i * W / 4, withGift ? H / 4 : 0, W / 4, H / 4);
+    }
+  });
+  writeFileSync(`${DIST}gunduz/5-mod-genel-bakis.png`, sheet.toBuffer('image/png'));
+  console.log('öğlen ekran görüntüleri → dist/gunduz/');
+}
+
 /* ---------- Render ---------- */
 async function renderAudio(sc, wavPath) {
   // !yagmur gibi geçici seviye değişikliklerini tam seviye setlerine çevir
-  const tl = []; let cur = { ...MOOD_BY_ID.dusunce.audio }, base = { ...cur };
+  const tl = []; let cur = { ...MOOD_BY_ID[sc.first || 'dusunce'].audio }, base = { ...cur };
   for (const e of [...sc.audio].sort((a, b) => a.t - b.t)) {
-    if (MOODS.some((m) => m.audio === e.levels)) { base = { ...e.levels }; cur = { ...base }; }
+    if (ALL_MOODS.some((m) => m.audio === e.levels)) { base = { ...e.levels }; cur = { ...base }; }
     else for (const [k, v] of Object.entries(e.levels)) cur[k] = v == null ? base[k] : Math.max(v, base[k] ?? 0);
     tl.push({ t: e.t, levels: { ...cur } });
   }
@@ -164,7 +211,7 @@ async function renderAudio(sc, wavPath) {
 }
 
 function setup(sc, collect) {
-  const stage = createStage({ mood: 'dusunce' });
+  const stage = createStage({ mood: sc.first || 'dusunce' });
   stage.state.fixedClock = '02:17';
   stage.state.ui.show = sc.ui !== false;
   const x = {};
@@ -264,6 +311,9 @@ function onizleme() {
 
 mkdirSync(DIST, { recursive: true });
 if (mode === 'shots') shots();
+else if (mode === 'gunduz-shots') dayShots();
+else if (mode === 'gunduz') { mkdirSync(`${DIST}gunduz/`, { recursive: true }); for (const id of (process.argv[3] || DAY_MOODS.join(',')).split(',')) await renderVideo(dayClip(id), `gunduz/${DAY_MOODS.indexOf(id) + 1}-${id}-demo-20sn`); }
+else if (mode === 'gunduz-tur') { mkdirSync(`${DIST}gunduz/`, { recursive: true }); await renderVideo(dayTour(), 'gunduz/MOOD_WORLD_ogle_yayini_tanitim'); }
 else if (mode === 'onizleme') onizleme();
 else {
   const map = { promo30: [promo30, 'MOOD_WORLD_tanitim_30sn'], demo5: [demo5, 'MOOD_WORLD_20_mod_demo_5dk'], prova10: [prova10, 'MOOD_WORLD_canli_prova_10dk'] };

@@ -10,10 +10,10 @@
 // Kanallar ayrı ayrı açılıp kapatılabilir ve seviyesi ayarlanabilir. Ana çıkışta yumuşak bir
 // sıkıştırıcı/sınırlayıcı vardır: ani yüksek ses oluşmaz.
 
-export const CHANNELS = ['rain', 'wind', 'ocean', 'fire', 'night', 'city', 'clock', 'purr', 'music', 'piano', 'lofi', 'sfx'];
+export const CHANNELS = ['rain', 'wind', 'ocean', 'fire', 'night', 'city', 'clock', 'purr', 'music', 'piano', 'lofi', 'water', 'birds', 'sfx'];
 export const CHANNEL_NAMES = {
   rain: 'Yağmur', wind: 'Rüzgâr', ocean: 'Okyanus', fire: 'Şömine', night: 'Gece (cırcır)', city: 'Şehir',
-  clock: 'Saat', purr: 'Mırıltı', music: 'Pad / ambient', piano: 'Piyano', lofi: 'Lo-fi ritim', sfx: 'Efektler',
+  clock: 'Saat', purr: 'Mırıltı', music: 'Pad / ambient', piano: 'Piyano', lofi: 'Lo-fi ritim', water: 'Su (dere)', birds: 'Kuş (gündüz)', sfx: 'Efektler',
 };
 
 const BPM = 72, BEAT = 60 / BPM, EIGHTH = BEAT / 2, BAR = BEAT * 4;
@@ -35,7 +35,7 @@ export class AudioEngine {
     this.enabled = Object.fromEntries(CHANNELS.map((c) => [c, true]));
     this.volume = Object.fromEntries(CHANNELS.map((c) => [c, 1]));   // kullanıcı ayarı
     this.levels = Object.fromEntries(CHANNELS.map((c) => [c, c === 'sfx' ? 1 : 0])); // mod seviyesi
-    this.gains = {}; this.timeline = null;
+    this.gains = {}; this.timeline = null; this.key = 1; // mod tonu (yarım ses kaydırma oranı)
   }
 
   /* ---------------- Kurulum ---------------- */
@@ -61,11 +61,11 @@ export class AudioEngine {
     this.out.connect(this.comp).connect(c.destination);
     for (const ch of CHANNELS) { const g = c.createGain(); g.gain.value = 0; g.connect(this.out); this.gains[ch] = g; }
     this.noise = this.makeNoise(6); this.brown = this.makeNoise(6, 'brown'); this.pink = this.makeNoise(6, 'pink');
-    this.buildRain(); this.buildWind(); this.buildOcean(); this.buildFireBed(); this.buildCity(); this.buildPurr(); this.buildVinyl();
+    this.buildRain(); this.buildWind(); this.buildOcean(); this.buildFireBed(); this.buildCity(); this.buildPurr(); this.buildVinyl(); this.buildWater();
     this.apply(0);
   }
 
-  initCursors(t) { this.nextTick = Math.ceil(t); this.next8 = t; this.idx8 = 0; this.nextPop = t; this.nextChirp = t; }
+  initCursors(t) { this.nextTick = Math.ceil(t); this.next8 = t; this.idx8 = 0; this.nextPop = t; this.nextChirp = t; this.nextDrop = t; this.nextBird = t + 1; }
 
   makeNoise(sec, kind = 'white') {
     const c = this.ctx, len = Math.floor(c.sampleRate * sec), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
@@ -131,6 +131,16 @@ export class AudioEngine {
     const br = c.createGain(); br.gain.value = 0.55; this.lfo(0.45, 0.35, br.gain);    // nefes ritmi
     src.connect(lp).connect(am).connect(br).connect(this.gains.purr);
   }
+  buildWater() {
+    // dere / bambu oluk suyu: iki bantta hızlı titreşen gürültü (damlalar schedule'da)
+    const c = this.ctx, src = this.loop(this.pink, 1.3);
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.9;
+    this.lfo(0.7, 300, bp.frequency); this.lfo(1.9, 160, bp.frequency);
+    const g = c.createGain(); g.gain.value = 0.55; this.lfo(0.37, 0.15, g.gain);
+    src.connect(bp).connect(g).connect(this.gains.water);
+    const lo = this.loop(this.brown, 1.1), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
+    const g2 = c.createGain(); g2.gain.value = 0.35; lo.connect(lp).connect(g2).connect(this.gains.water);
+  }
   buildVinyl() {
     // lo-fi plak hışırtısı (ritim kanalına bağlı)
     const c = this.ctx, src = this.loop(this.noise, 0.5);
@@ -153,11 +163,21 @@ export class AudioEngine {
     while (this.nextTick < until) { if (this.levelAt('clock', this.nextTick) > 0.01) this.tick(this.nextTick); this.nextTick += 1; }
     while (this.next8 < until) { this.step8(this.idx8, this.next8); this.idx8++; this.next8 += EIGHTH; }
     while (this.nextPop < until) { if (this.levelAt('fire', this.nextPop) > 0.01) this.crackle(this.nextPop); this.nextPop += 0.08 + this.rand() * 0.35; }
+    while (this.nextDrop < until) { if (this.levelAt('water', this.nextDrop) > 0.01) this.drop(this.nextDrop); this.nextDrop += 0.12 + this.rand() * 0.5; }
+    while (this.nextBird < until) { if (this.levelAt('birds', this.nextBird) > 0.01) this.bird(this.nextBird); this.nextBird += 2.5 + this.rand() * 5; }
     while (this.nextChirp < until) { if (this.levelAt('night', this.nextChirp) > 0.01) this.chirp(this.nextChirp); this.nextChirp += 0.9 + this.rand() * 0.6; }
   }
 
+  /** Modun tonu: _key yarım ses (ör. -2). Aynı akor yürüyüşü her modda farklı renkte duyulur. */
+  keyAt(t) {
+    if (!this.timeline) return this.key;
+    let k = 0; for (const e of this.timeline) { if (e.t > t) break; if (e.levels._key != null) k = e.levels._key; }
+    return Math.pow(2, k / 12);
+  }
+
   step8(i, t) {
-    const bar = Math.floor(i / 8), pos = i % 8, chord = CHORDS[bar % 4];
+    const kk = this.keyAt(t);
+    const bar = Math.floor(i / 8), pos = i % 8, chord = CHORDS[bar % 4].map((f) => f * kk);
     const swing = pos % 2 ? EIGHTH * 0.12 : 0, tt = t + swing;
     // pad akor (bar başında)
     if (pos === 0 && this.levelAt('music', t) > 0.01) for (const f of chord) this.pad(f, t, BAR + 0.6, 0.045);
@@ -172,7 +192,7 @@ export class AudioEngine {
     if (this.levelAt('piano', t) > 0.01) {
       if (pos === 0) this.piano(chord[0], tt, 0.16);
       if (pos === 2 || pos === 5) this.piano(chord[1 + (pos === 5 ? 2 : 1)] * (pos === 5 ? 1 : 1), tt, 0.1);
-      if (this.rand() < 0.28) this.piano(SCALE[Math.floor(this.rand() * SCALE.length)] * (this.rand() < 0.3 ? 2 : 1), tt + 0.02, 0.08);
+      if (this.rand() < 0.28) this.piano(SCALE[Math.floor(this.rand() * SCALE.length)] * kk * (this.rand() < 0.3 ? 2 : 1), tt + 0.02, 0.08);
     }
   }
 
@@ -240,6 +260,23 @@ export class AudioEngine {
       o.connect(g).connect(this.gains.night); o.start(tt); o.stop(tt + 0.06);
     }
   }
+  drop(t) {
+    // su damlası: hızla yükselen kısa sinüs
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), f0 = 600 + this.rand() * 900;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 2.2, t + 0.06);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.025 + this.rand() * 0.02, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+    o.connect(g).connect(this.gains.water); o.start(t); o.stop(t + 0.1);
+  }
+  bird(t) {
+    // yumuşak gündüz kuşu: 2–4 notalı, aşağı-yukarı kayan cıvıltı
+    const c = this.ctx, n = 2 + Math.floor(this.rand() * 3), base = 2600 + this.rand() * 900;
+    for (let k = 0; k < n; k++) {
+      const tt = t + k * (0.11 + this.rand() * 0.05), o = c.createOscillator(), g = c.createGain();
+      o.frequency.setValueAtTime(base * (1 + (k % 2) * 0.18), tt); o.frequency.exponentialRampToValueAtTime(base * (k % 2 ? 0.9 : 1.35), tt + 0.08);
+      g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(0.022, tt + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.1);
+      o.connect(g).connect(this.gains.birds); o.start(tt); o.stop(tt + 0.12);
+    }
+  }
   bell(freq, t, vol, dest) {
     const c = this.ctx;
     for (const [m, v] of [[1, 1], [2.76, 0.3], [5.4, 0.1]]) {
@@ -262,7 +299,11 @@ export class AudioEngine {
   }
 
   /* ---------------- Seviye kontrolü ---------------- */
-  setMoodLevels(levels, at) { for (const ch of CHANNELS) if (ch !== 'sfx' && levels[ch] != null) this.levels[ch] = levels[ch]; this.apply(at); }
+  setMoodLevels(levels, at) {
+    for (const ch of CHANNELS) if (ch !== 'sfx' && levels[ch] != null) this.levels[ch] = levels[ch];
+    this.key = Math.pow(2, (levels._key || 0) / 12); // ton bir sonraki akorda değişir (ani kayma yok)
+    this.apply(at);
+  }
   setEnabled(ch, on) { this.enabled[ch] = on; this.apply(); }
   setVolume(ch, v) { this.volume[ch] = v; this.apply(); }
   setMaster(v) { this.master = v; if (this.out) this.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.3); }

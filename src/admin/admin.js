@@ -1,5 +1,5 @@
 // Yönetim paneli: komut gönderir, yayın ekranından durum alır.
-import { MOODS, SHOW_MOODS } from '../moods/moods.js';
+import { MOODS, SHOW_MOODS, DAY_MOODS, ALL_MOODS, isDayMood } from '../moods/moods.js';
 import { GIFTS } from '../events/gifts.js';
 import { CHANNELS, CHANNEL_NAMES } from '../audio/audio.js';
 import { Transport, resolveRelay } from './transport.js';
@@ -18,11 +18,12 @@ $('#openStage').onclick = () => window.open(`index.html?${extra.slice(1)}`, '_bl
 
 // modlar
 const moodsEl = $('#moods');
-const ordered = [...SHOW_MOODS.map((id) => MOODS.find((m) => m.id === id)), ...MOODS.filter((m) => !SHOW_MOODS.includes(m.id))];
+const byId = Object.fromEntries(ALL_MOODS.map((m) => [m.id, m]));
+const ordered = [...SHOW_MOODS.map((id) => byId[id]), ...DAY_MOODS.map((id) => byId[id]), ...MOODS.filter((m) => !SHOW_MOODS.includes(m.id))];
 for (const m of ordered) {
   const b = document.createElement('button');
-  const sn = SHOW_MOODS.indexOf(m.id) + 1;
-  b.innerHTML = sn ? `<b style="font-size:20px">${sn}</b> ${m.name.tr}` : `<b>${m.num}</b>${m.name.tr}`;
+  const dn = DAY_MOODS.indexOf(m.id) + 1, sn = SHOW_MOODS.indexOf(m.id) + 1 || dn;
+  b.innerHTML = dn ? `<b style="font-size:20px">☀️${dn}</b> ${m.name.tr}` : sn ? `<b style="font-size:20px">${sn}</b> ${m.name.tr}` : `<b>${m.num}</b>${m.name.tr}`;
   b.dataset.id = m.id; if (sn) b.classList.add('core'); else { b.classList.add('extra'); b.hidden = true; }
   b.onclick = () => send({ op: 'mood', id: m.id });
   moodsEl.append(b);
@@ -30,7 +31,7 @@ for (const m of ordered) {
 
 // Mod arama: izleyicinin yorumundaki kelimeyi yazın (Türkçe harf, boşluk, ! ve # fark etmez); Enter ilk eşleşeni seçer
 const norm = (t) => String(t).toLocaleLowerCase('tr').replace(/[çğıöşü]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[c]).replace(/[^a-z0-9]/g, '');
-const moodMatches = (qq) => { const k = norm(qq); if (!k) return MOODS; const sn = SHOW_MOODS[Number(k) - 1]; if (/^[1-5]$/.test(k) && sn) return MOODS.filter((m) => m.id === sn); return MOODS.filter((m) => String(m.num) === k || m.id.includes(k) || norm(m.name.tr).includes(k) || norm(m.name.en).includes(k)); };
+const moodMatches = (qq) => { const k = norm(qq); const MOODS = ALL_MOODS; if (!k) return MOODS; const sn = SHOW_MOODS[Number(k) - 1]; if (/^[1-5]$/.test(k) && sn) return MOODS.filter((m) => m.id === sn); return MOODS.filter((m) => String(m.num) === k || m.id.includes(k) || norm(m.name.tr).includes(k) || norm(m.name.en).includes(k)); };
 let showAll = false;
 const applyMoodFilter = () => { const qv = $('#moodSearch').value; const ok = new Set(moodMatches(qv).map((m) => m.id)); document.querySelectorAll('#moods button').forEach((b) => (b.hidden = !ok.has(b.dataset.id) || (!showAll && !qv && b.classList.contains('extra')))); };
 $('#moodSearch').oninput = applyMoodFilter;
@@ -43,16 +44,27 @@ $('#moodSearch').addEventListener('keydown', (e) => {
 });
 
 // Hızlı mod: sağ sütunda 1–5 büyük buton + klavye 1–5 (bir yazı kutusundayken çalışmaz)
-SHOW_MOODS.forEach((id, i) => {
-  const m = MOODS.find((x) => x.id === id), b = document.createElement('button');
-  b.innerHTML = `<b style="font-size:22px">${i + 1}</b>`; b.title = m.name.tr; b.dataset.id = id; b.style.padding = '6px 0';
-  b.onclick = () => send({ op: 'mood', id });
-  $('#quickMoods').append(b);
-});
+// Hızlı butonlar o anki döneme göre (gece 5 / öğlen 5) yeniden kurulur
+let quickSet = null;
+const curSet = () => (last && isDayMood(last.mood) ? DAY_MOODS : SHOW_MOODS);
+function buildQuick() {
+  const set = curSet(); if (set === quickSet) return; quickSet = set;
+  const day = set === DAY_MOODS;
+  $('#quickTitle').textContent = day ? '☀️ Öğlen modu (izleyici 1–5 yazınca)' : '🌙 Mod (izleyici 1–5 yazınca)';
+  $('#quickMoods').innerHTML = '';
+  set.forEach((id, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = `<b style="font-size:22px">${i + 1}</b>`; b.title = byId[id].name.tr; b.dataset.id = id; b.style.padding = '6px 0';
+    b.onclick = () => send({ op: 'mood', id });
+    $('#quickMoods').append(b);
+  });
+}
+buildQuick();
+document.querySelectorAll('[data-period]').forEach((b) => (b.onclick = () => send({ op: 'period', mode: b.dataset.period })));
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
   const n = '12345'.indexOf(e.key);
-  if (n >= 0) { send({ op: 'mood', id: SHOW_MOODS[n] }); e.preventDefault(); }
+  if (n >= 0) { send({ op: 'mood', id: curSet()[n] }); e.preventDefault(); }
 });
 
 // hediyeler
@@ -137,7 +149,7 @@ $('#exportBtn').onclick = () => {
 };
 
 // durum
-const moodName = Object.fromEntries(MOODS.map((m) => [m.id, m.name.tr]));
+const moodName = Object.fromEntries(ALL_MOODS.map((m) => [m.id, m.name.tr]));
 transport.onMessage((msg) => {
   if (msg.kind !== 'status' || msg.from !== 'stage') return;
   last = msg; lastAt = Date.now(); render();
@@ -174,6 +186,9 @@ function render() {
   const link = relay ? (transport.status === 'relay-connected' ? 'Wi-Fi rölesi bağlı' : 'röle: yeniden bağlanıyor…') : 'aynı cihaz';
   conn.textContent = alive ? `yayın ekranı bağlı · ${link}${last?.connection === 'relay-connected' || !relay ? '' : ' · ekran yeniden bağlanıyor'}` : `yayın ekranı bulunamadı · ${link}`;
   if (!last) return;
+  buildQuick();
+  document.querySelectorAll('[data-period]').forEach((b) => b.classList.toggle('on', b.dataset.period === (last.periodMode || 'auto')));
+  if (last.trHour != null) { const h = Math.floor(last.trHour), mi = Math.round((last.trHour - h) * 60) % 60; $('#periodNote').textContent = `Şu an: ${last.period === 'day' ? '☀️ öğlen' : '🌙 gece'} · TR saati ${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')} · ${last.periodMode === 'auto' ? 'otomatik (12.00–17.00 gündüz)' : 'elle sabit'}`; }
   document.querySelectorAll('#moods button, #quickMoods button').forEach((b) => b.classList.toggle('on', b.dataset.id === last.mood));
   $('#voteToggle').textContent = 'Otomatik oylama: ' + (last.voteEnabled ? 'açık' : 'kapalı');
   $('#voteToggle').classList.toggle('on', last.voteEnabled);

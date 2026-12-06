@@ -3,7 +3,7 @@
 import { MOODS, MOOD_BY_ID } from '../moods/moods.js';
 
 export const COMMAND_TO_MOOD = { dusunce: 'dusunce', uyku: 'uyku', yalnizlik: 'yalnizlik', huzur: 'huzur', hayal: 'hayal' };
-export const INTERACTIONS = ['kedi', 'cay', 'kahve', 'yagmur'];
+export const INTERACTIONS = ['kedi', 'cay', 'kahve', 'yagmur', 'selam'];
 
 /** Yorumu komuta çevir. Türkçe karakterleri sadeleştirir: "!Düşünce" → dusunce */
 export function parseComment(text) {

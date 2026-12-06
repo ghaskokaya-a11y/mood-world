@@ -2,10 +2,11 @@
 // yorum etkileşimleri, oylama paneli ve tuval üstü arayüz. DOM kullanmaz.
 import { W, H, TAU, clamp, lerp, smooth, approach, rgb, roundRect, hash } from './util.js';
 import * as Room from '../scenes/room.js';
+import * as Day from '../scenes/day.js';
 import { POSES } from '../characters/hero.js';
 import { createCat, updateCat, drawCat, drawKitten } from '../characters/cat.js';
 import * as FX from '../animations/effects.js';
-import { MOODS, MOOD_BY_ID, FX_KEYS, SHOW_MOODS, showNum, MOOD_LINES } from '../moods/moods.js';
+import { MOODS, MOOD_BY_ID, FX_KEYS, SHOW_MOODS, showNum, MOOD_LINES, setOf, isDayMood } from '../moods/moods.js';
 import { GIFTS } from '../events/gifts.js';
 import { paletteOf, thanksText, moodReaction } from '../events/giftMood.js';
 import { T } from '../localization/strings.js';
@@ -25,6 +26,7 @@ export function createStage(opts = {}) {
     transients: [], toasts: [], overrides: {},
     vote: null, paused: false, pauseA: 0,
     ui: { show: true, topPad: opts.topPad ?? 150, hints: true, logo: true, gifts: true, subtitle: null },
+    sceneId: sceneOf(first.id), sceneSwap: null,
     rainBoost: 0, fps: 0, camera: { zoom: 1, x: W / 2, y: H / 2 }, likes: 0,
   };
   applyCatTarget(s, first, 0);
@@ -44,6 +46,9 @@ export function createStage(opts = {}) {
   };
 }
 
+/** Sahne: gece modları ortak odada ('room'), gündüz modları kendi sahnesinde. */
+const sceneOf = (id) => (isDayMood(id) ? id : 'room');
+
 function structuredCloneEnv(env) {
   const o = {};
   for (const [k, v] of Object.entries(env)) o[k] = Array.isArray(v) ? [...v] : v;
@@ -60,6 +65,8 @@ export function setMood(s, id) {
   const m = MOOD_BY_ID[id];
   if (!m || (id === s.moodId && s.poseT >= 1)) return false;
   s.moodId = id; s.moodStart = s.t;
+  // sahne değişiyorsa yumuşak perde: 0,6 sn'de kararır/aydınlanır, sahne o anda değişir
+  if (sceneOf(id) !== (s.sceneSwap?.to ?? s.sceneId)) s.sceneSwap = { start: s.t, to: sceneOf(id) };
   if (m.pose !== s.pose) { s.poseOld = s.pose; s.pose = m.pose; s.poseT = 0; s.oldFace = { ...s.lastP }; }
   applyCatTarget(s, m, m.id === 'yalnizlik' ? 3.5 : 0.8);
   return true;
@@ -71,6 +78,7 @@ function triggerGift(s, type, meta = {}) {
   // renk, teşekkür ve tepki o anki moda göre (src/events/giftMood.js)
   s.transients.push({ kind: g.fx, start: s.t, dur: g.dur, pal: paletteOf(s.moodId) });
   s.lastGift = { type, until: s.t + g.dur }; // listede o hediye parlar
+  if (s.sceneId !== 'room') s.transients.push({ kind: 'dayGift', scene: s.sceneId, start: s.t, dur: Math.max(7, g.dur), pal: paletteOf(s.moodId) });
   moodReaction(s, s.moodId, g.dur, catComes);
   if (g.hold) s.overrides.hold = { v: g.hold, until: s.t + g.dur };
   if (g.dream) s.overrides.dream = { v: 1, until: s.t + g.dur };
@@ -93,7 +101,9 @@ function interact(s, kind, meta = {}) {
   else if (kind === 'cay') s.overrides.hold = { v: 'tea', until: s.t + dur };
   else if (kind === 'kahve') { s.overrides.hold = { v: 'coffee', until: s.t + dur }; s.transients.push({ kind: 'coffee', start: s.t, dur: 6 }); }
   else if (kind === 'yagmur') s.overrides.rain = { v: 1, until: s.t + 25 };
+  else if (kind === 'selam') { s.overrides.thanks = { v: 1, until: s.t + 3 }; s.cat.heart = 1; }
   else return false;
+  if (s.sceneId !== 'room') s.transients.push({ kind: 'dayPop', scene: s.sceneId, start: s.t, dur: 3 });
   if (meta.user) pushToast(s, T(s.lang, 'interact_' + kind, meta.user), meta);
   return true;
 }
@@ -147,6 +157,8 @@ function update(s, dt) {
   for (const [k, v] of Object.entries(m.face)) s.face[k] = approach(s.face[k] ?? 0, v, 2, dt);
   s.lying = approach(s.lying, s.pose === 'lie' ? 1 : 0, 2.2, dt);
   if (s.poseT < 1) s.poseT = Math.min(1, s.poseT + dt / POSE_FADE);
+  if (s.sceneSwap && s.t - s.sceneSwap.start >= 0.6) s.sceneId = s.sceneSwap.to;
+  if (s.sceneSwap && s.t - s.sceneSwap.start >= 1.2) s.sceneSwap = null;
   s.transients = s.transients.filter((g) => s.t - g.start < g.dur);
   s.toasts = s.toasts.filter((g) => s.t - g.start < 5);
 
@@ -197,19 +209,22 @@ function render(s, ctx) {
   ctx.save();
   if (cam.zoom !== 1) { ctx.translate(W / 2, H / 2); ctx.scale(cam.zoom, cam.zoom); ctx.translate(-cam.x, -cam.y); }
   ctx.save(); ctx.translate(0, SHIFT);
-  Room.drawWall(ctx, env);
-  Room.drawFloorDecor(ctx, env);
-  Room.drawOutside(ctx, env);
-  Room.drawWindowFrame(ctx, env);
-  Room.drawCurtain(ctx, env);
+  const room = s.sceneId === 'room';
   const p = characterParams(s, s.moodId);
   s.lastP = p;
-  Room.drawSillItems(ctx, env, s.pose !== 'lie' ? p.hold : 'none');
-  Room.drawNightstand(ctx, env);
-  // 2) rüya dünyası (oda üstüne)
-  FX.dreamWorld(ctx, s.t, env.dream);
-  // 3) yatak + karakter + kedi (katman sırası poza göre)
-  Room.drawBedBase(ctx, env);
+  if (room) {
+    Room.drawWall(ctx, env);
+    Room.drawFloorDecor(ctx, env);
+    Room.drawOutside(ctx, env);
+    Room.drawWindowFrame(ctx, env);
+    Room.drawCurtain(ctx, env);
+    Room.drawSillItems(ctx, env, s.pose !== 'lie' ? p.hold : 'none');
+    Room.drawNightstand(ctx, env);
+    // 2) rüya dünyası (oda üstüne)
+    FX.dreamWorld(ctx, s.t, env.dream);
+    // 3) yatak + karakter + kedi (katman sırası poza göre)
+    Room.drawBedBase(ctx, env);
+  } else Day.drawDayBack(ctx, s.sceneId, env); // ☀️ gündüz sahnesi + oturma yüzeyi
   const drawPose = (pose, alpha, params) => {
     if (alpha <= 0.01) return;
     ctx.save(); ctx.globalAlpha *= alpha;
@@ -221,15 +236,17 @@ function render(s, ctx) {
   const fadeIn = smooth(s.poseT), fadeOut = 1 - fadeIn;
   const oldP = s.poseOld ? { ...(s.oldFace || p), t: s.t, blink: 0 } : null;
   // yatan poz battaniyenin altında
-  if (s.pose === 'lie') drawPose('lie', fadeIn, p);
-  if (s.poseOld === 'lie' && fadeOut > 0.01) drawPose('lie', fadeOut, oldP);
-  Room.drawBlanket(ctx, env, s.lying, p.toss || 0);
+  // (yatan poz yalnızca odada: gündüz sahnelerinde yatak/battaniye yok)
+  if (room && s.pose === 'lie') drawPose('lie', fadeIn, p);
+  if (room && s.poseOld === 'lie' && fadeOut > 0.01) drawPose('lie', fadeOut, oldP);
+  if (room) Room.drawBlanket(ctx, env, s.lying, p.toss || 0);
   if (s.poseOld && s.poseOld !== 'lie' && fadeOut > 0.01) drawPose(s.poseOld, fadeOut, oldP);
   if (s.pose !== 'lie') drawPose(s.pose, fadeIn, p);
   Room.softShadow(ctx, s.cat.x + 5, s.cat.y + 4, s.cat.pose === 'sleep' ? 95 : 70, 16, 0.35);
   drawCat(ctx, s.cat, s.t);
   drawKitten(ctx, s.t); // yavru kedi oyuncak balıkla oynar
   if (s.cat.heart > 0.02) FX.heart(ctx, s.cat.x, s.cat.y - 230 - (1 - s.cat.heart) * 80, 18);
+  if (!room) Day.drawDayAmbient(ctx, s.sceneId, env);
 
   // 4) ortam efektleri
   const head = HEAD[s.pose];
@@ -268,6 +285,8 @@ function render(s, ctx) {
     else if (g.kind === 'coffee') FX.giftCoffeeSwirl(ctx, s.t, pr, head.x, head.y + 60);
     else if (g.kind === 'likes') FX.likeHearts(ctx, s.t, pr);
     else if (g.kind === 'follow') FX.followSparkle(ctx, s.t, pr);
+    else if (g.kind === 'dayGift' && g.scene === s.sceneId) Day.drawDayGift(ctx, g.scene, s.t, pr, g.pal);
+    else if (g.kind === 'dayPop' && g.scene === s.sceneId) Day.drawDayPop(ctx, g.scene, s.t, pr, head.x, head.y - 20);
   }
 
   ctx.restore();
@@ -275,6 +294,12 @@ function render(s, ctx) {
   // 6) atmosfer
   Room.drawAtmosphere(ctx, env);
 
+  // 6b) sahne değişim perdesi (gece ↔ gündüz ve gündüz sahneleri arası)
+  if (s.sceneSwap) {
+    const k = Math.sin(Math.PI * clamp((s.t - s.sceneSwap.start) / 1.2));
+    ctx.fillStyle = s.sceneSwap.to === 'room' ? `rgba(12,14,42,${k})` : `rgba(255,246,232,${k})`;
+    ctx.fillRect(0, -700, W, H + 1400);
+  }
   // 7) arayüz
   if (s.ui.show) drawUI(ctx, s, m);
   if (s.pauseA > 0.01) drawPause(ctx, s);
@@ -298,14 +323,15 @@ function drawUI(ctx, s, m) {
   // logo
   if (s.ui.logo) {
     ctx.font = '800 34px "Trebuchet MS", "Segoe UI", sans-serif';
+    if (m.day) { ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(20,18,50,0.55)'; ctx.strokeText('MOOD WORLD', W / 2, top); } // açık gökyüzünde okunur kalsın
     ctx.fillStyle = 'rgba(243,223,160,0.92)';
     ctx.fillText('MOOD WORLD', W / 2, top);
   }
   // mod etiketi
   const a = smooth(clamp(lt / 1.2));
   const sn = showNum(m.id);
-  const name = sn ? `${sn}/${SHOW_MOODS.length} · ${m.name[s.lang]}` : m.name[s.lang];
-  ctx.font = '700 44px "Trebuchet MS", "Segoe UI", sans-serif';
+  const name = (m.day ? '☀️ ' : '') + (sn ? `${sn}/${setOf(m.id).length} · ${m.name[s.lang]}` : m.name[s.lang]);
+  ctx.font = '700 44px "Trebuchet MS", "Segoe UI", "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
   const tw = ctx.measureText(name).width + 70;
   ctx.globalAlpha = a;
   ctx.fillStyle = 'rgba(12,14,40,0.62)'; roundRect(ctx, W / 2 - tw / 2, top + 36, tw, 74, 37); ctx.fill();
@@ -336,12 +362,12 @@ function drawUI(ctx, s, m) {
     const slot = Math.floor(s.t / 8);
     if (slot % 2 === 0) drawMoodSlide(ctx, s, hy);
     else {
-      const hints = T(s.lang, 'hints');
+      const hints = T(s.lang, m.day ? 'hintsDay' : 'hints');
       const idx = Math.floor(slot / 2) % hints.length;
       const ha = Math.sin(((s.t % 8) / 8) * Math.PI);
       ctx.globalAlpha = 0.85 * clamp(ha * 2);
       ctx.font = '600 32px "Trebuchet MS", "Segoe UI", sans-serif';
-      ctx.fillStyle = 'rgba(12,14,40,0.55)';
+      ctx.fillStyle = m.day ? 'rgba(12,14,40,0.7)' : 'rgba(12,14,40,0.55)';
       const hw = ctx.measureText(hints[idx]).width + 50;
       roundRect(ctx, W / 2 - hw / 2, hy - 28, hw, 56, 28); ctx.fill();
       ctx.fillStyle = '#e9e4ff'; ctx.fillText(hints[idx], W / 2, hy);
@@ -488,7 +514,8 @@ function drawGoal(ctx, s) {
    Kart: numara · ad · yorumda yazılacak kod. Şimdiki mod kartı vurgulanır. */
 function drawMoodSlide(ctx, s, cy) {
   const lang = s.lang === 'en' ? 'en' : 'tr';
-  const cards = SHOW_MOODS.map((id) => MOOD_BY_ID[id]);
+  const day = isDayMood(s.moodId);
+  const cards = setOf(s.moodId).map((id) => MOOD_BY_ID[id]);
   const u = (s.t % 8) / 8;
   const inP = smooth(clamp(u / 0.1)), outP = smooth(clamp((u - 0.9) / 0.1));
   const dx = (1 - inP) * W - outP * W;
@@ -498,8 +525,9 @@ function drawMoodSlide(ctx, s, cy) {
   ctx.save();
   ctx.globalAlpha = 0.95;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = '700 28px "Trebuchet MS", "Segoe UI", sans-serif';
-  const title = lang === 'en' ? 'Moods · a new one every 3 minutes' : 'Modlar · her 3 dakikada bir değişir';
+  ctx.font = '700 28px "Trebuchet MS", "Segoe UI", "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+  const title = day ? (lang === 'en' ? '☀️ Afternoon moods · a new view every 3 min' : '☀️ Öğlen modları · her 3 dakikada yeni manzara')
+    : (lang === 'en' ? 'Moods · a new one every 3 minutes' : 'Modlar · her 3 dakikada bir değişir');
   const tw = ctx.measureText(title).width + 44;
   ctx.fillStyle = 'rgba(12,14,40,0.62)'; roundRect(ctx, W / 2 - tw / 2 + dx, cy - 30, tw, 48, 24); ctx.fill();
   ctx.fillStyle = pal[2]; ctx.fillText(title, W / 2 + dx, cy - 6);

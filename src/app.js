@@ -1,7 +1,7 @@
 // Yayın ekranı (index.html) giriş noktası.
 import { W, H } from './engine/util.js';
 import { createStage } from './engine/stage.js';
-import { MOODS, MOOD_BY_ID, CORE_MOODS, SHOW_MOODS } from './moods/moods.js';
+import { MOODS, MOOD_BY_ID, CORE_MOODS, SHOW_MOODS, DAY_MOODS, setOf, isDayMood, periodAt, turkeyHour } from './moods/moods.js';
 import { AudioEngine } from './audio/audio.js';
 import { EventBus, makeEvent } from './events/bus.js';
 import { Voting, parseComment } from './voting/voting.js';
@@ -23,7 +23,17 @@ const DPR_CAP = Number(q.get('dpr')) || (STREAM ? 2 : 1.5); // pil/işlemci içi
 
 const canvas = document.getElementById('stage');
 const ctx = canvas.getContext('2d', { alpha: false });
-const stage = createStage({ mood: MOOD_BY_ID[q.get('mood')] ? q.get('mood') : 'dusunce', lang });
+/* ---------- Gece / gündüz (☀️ öğlen yayını) ----------
+   auto: Türkiye saatine göre 12.00–17.00 gündüz modları, geri kalanı gece modları.
+   Geçiş yalnızca saat sınırında olur (12.00 ve 17.00); arada elle seçilen mod korunur.
+   day / night: panelden elle sabitlenir. URL: ?period=day|night|auto */
+let periodMode = ['auto', 'day', 'night'].includes(q.get('period')) ? q.get('period') : 'auto';
+const wantPeriod = () => (periodMode === 'auto' ? periodAt() : periodMode);
+let lastPeriod = wantPeriod();
+const qMood = MOOD_BY_ID[q.get('mood')] ? q.get('mood') : null;
+const remembered = { day: DAY_MOODS[0], night: SHOW_MOODS[0] }; // her dönemin son modu (dönüşte oradan devam)
+if (qMood) remembered[isDayMood(qMood) ? 'day' : 'night'] = qMood;
+const stage = createStage({ mood: PREVIEW ? (qMood || 'dusunce') : remembered[lastPeriod], lang });
 const audio = new AudioEngine();
 // Kanal seviyeleri (yönetimden ayarlanan) bu cihazda saklanır; sayfa yenilense de korunur.
 const MIX = 'moodworld.mix.v1';
@@ -65,6 +75,7 @@ bus.on('MOOD_CHANGE', (e) => {
     stats.mood(e.payload.id);
     audio.setMoodLevels(MOOD_BY_ID[e.payload.id].audio);
     auto.left = auto.minutes * 60;
+    remembered[isDayMood(e.payload.id) ? 'day' : 'night'] = e.payload.id;
   }
 });
 bus.on('GIFT_ANIMATION', (e) => {
@@ -100,6 +111,13 @@ bus.on('FOLLOW_RECEIVED', (e) => { stage.follow({ user: e.payload.user, source: 
 let lastLikeSfx = 0;
 function likeSfx() { const n = performance.now(); if (n - lastLikeSfx > 1500) { lastLikeSfx = n; audio.sfx('like'); } } // ses spam'i yok
 bus.on('VOTE_RECEIVED', (e) => { if (voting.vote(e.payload.user, e.payload.option)) { stats.vote(e.payload.user); } });
+
+/** Dönem değişince o dönemin son moduna yumuşak perdeyle geç. */
+function applyPeriod(p, source = 'auto') {
+  lastPeriod = p;
+  if ((p === 'day') !== isDayMood(stage.state.moodId)) changeMood(remembered[p], source);
+}
+if (!PREVIEW && !PROMO) setInterval(() => { if (periodMode === 'auto' && periodAt() !== lastPeriod) applyPeriod(periodAt()); }, 15000);
 
 /* ---------- Oylama ---------- */
 const voting = new Voting({
@@ -143,6 +161,7 @@ transport.onMessage((msg) => {
     case 'auto': auto = { on: c.on, minutes: c.minutes, pool: c.pool, left: c.minutes * 60 }; break;
     case 'ui': stage.state.ui[c.key] = c.value; break;
     case 'goal': stage.goal(c); break;
+    case 'period': periodMode = c.mode; applyPeriod(wantPeriod(), 'manual'); sendStatus(); break;
     case 'lang': stage.state.lang = c.v; break;
     case 'promo': location.search = '?promo=1'; break;
     case 'ping': sendStatus(); break;
@@ -156,6 +175,7 @@ function sendStatus() {
   transport.send({
     kind: 'status', mood: stage.state.moodId, fps: Math.round(fpsAvg), paused: stage.state.paused,
     vote: voting.view(), voteEnabled: voting.enabled, nextVote: Math.round(voting.untilNext), auto,
+    period: isDayMood(stage.state.moodId) ? 'day' : 'night', periodMode, trHour: turkeyHour(),
     audioStarted: audio.started, audioEnabled: audio.enabled, audioVolume: audio.volume, likes: stage.state.likes, connection: transport.status,
     realConnector: 'yok (yetkili TikTok olay erişimi bulunmuyor)', bus: bus.stats, stats: stats.summary(),
     errors: [...errors.slice(-10), ...bus.log.slice(-10).map((l) => ({ ts: l.ts, m: l.msg }))],
@@ -219,7 +239,7 @@ function frame(now) {
   if (auto.on && !voting.active && !stage.state.paused) {
     auto.left -= step;
     if (auto.left <= 0) {
-      const pool = auto.pool === 'all' ? MOODS.map((m) => m.id) : SHOW_MOODS;
+      const pool = auto.pool === 'all' && !isDayMood(stage.state.moodId) ? MOODS.map((m) => m.id) : setOf(stage.state.moodId); // gündüzde 5 gündüz modu döner
       const next = pool[(pool.indexOf(stage.state.moodId) + 1) % pool.length];
       changeMood(next, 'auto');
       auto.left = auto.minutes * 60;
